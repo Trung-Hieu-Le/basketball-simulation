@@ -10,7 +10,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** A named group of teams. Membership lives on the team (teams.guild_id); guilds do not play each other. */
+/** A named group of teams. A team can be in several guilds (table guild_teams, owned by Team); guilds do not play each other, they only group teams to compare results. */
 @Entity
 @Table(name = "guilds")
 @Getter

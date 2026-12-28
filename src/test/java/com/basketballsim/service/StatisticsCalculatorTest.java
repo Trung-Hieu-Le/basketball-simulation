@@ -20,9 +20,9 @@ import org.junit.jupiter.api.Test;
 
 class StatisticsCalculatorTest {
 
-    private static final TeamInfo A = new TeamInfo(1, "Alpha", 10L, "Guild X");
-    private static final TeamInfo B = new TeamInfo(2, "Beta", 10L, "Guild X");
-    private static final TeamInfo C = new TeamInfo(3, "Gamma", null, null);
+    private static final TeamInfo A = new TeamInfo(1, "Alpha", List.of(10L), "Guild X");
+    private static final TeamInfo B = new TeamInfo(2, "Beta", List.of(10L), "Guild X");
+    private static final TeamInfo C = new TeamInfo(3, "Gamma", List.of(), null);
 
     private static ScoreLine game(long season, long home, long away, int hs, int as) {
         return new ScoreLine(season, home, away, hs, as);
@@ -69,6 +69,22 @@ class StatisticsCalculatorTest {
     }
 
     @Test
+    void teamInTwoGuildsCountsInBoth() {
+        TeamInfo both = new TeamInfo(5, "Both", List.of(10L, 20L), "Guild X, Other");
+        Map<Long, String> names = new LinkedHashMap<>();
+        names.put(10L, "Guild X");
+        names.put(20L, "Other");
+        List<TeamTotals> teams = StatisticsCalculator.allTime(List.of(both, new TeamInfo(6, "Other team", List.of(), null)), List.of(new ScoreLine(1L, 5L, 6L, 100, 90)),
+                List.of(), List.of());
+        List<GuildTotals> guilds = StatisticsCalculator.byGuild(names, teams);
+        assertEquals(2, guilds.size());
+        for (GuildTotals g : guilds) {
+            assertEquals(1, g.teams());
+            assertEquals(1, g.wins());
+        }
+    }
+
+    @Test
     void guildTotalsSumMembersAndKeepEmptyGuilds() {
         List<ScoreLine> games = List.of(game(1, 1, 2, 100, 90), game(1, 3, 1, 70, 60));
         List<TeamTotals> teams = StatisticsCalculator.allTime(List.of(A, B, C), games,
@@ -112,7 +128,7 @@ class StatisticsCalculatorTest {
 
     @Test
     void topFourFinishesAreCountedSeparatelyForLeagueAndCup() {
-        TeamInfo d = new TeamInfo(4, "Delta", null, null);
+        TeamInfo d = new TeamInfo(4, "Delta", List.of(), null);
         FinalResult league = new FinalResult(1, 1, "S1", 1, 2, 3L, 4L);  // Alpha 1st, Beta 2nd, Gamma 3rd, Delta 4th
         FinalResult cup = new FinalResult(2, 2, "S2", 4, 3, 1L, 2L);     // Delta 1st, Gamma 2nd, Alpha 3rd, Beta 4th
 
@@ -140,7 +156,7 @@ class StatisticsCalculatorTest {
 
     @Test
     void medalBoardOrdersByFirstThenSecondAndSkipsTeamsWithoutMedals() {
-        TeamInfo d = new TeamInfo(4, "Delta", null, null);
+        TeamInfo d = new TeamInfo(4, "Delta", List.of(), null);
         List<TeamTotals> rows = StatisticsCalculator.allTime(List.of(A, B, C, d), List.of(),
                 List.of(new FinalResult(1, 1, "S1", 1, 2, 3L, 4L), new FinalResult(2, 2, "S2", 2, 1, 4L, 3L)), List.of());
 

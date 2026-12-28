@@ -26,7 +26,7 @@
         </div>
         <div class="mb-3">
             <label class="form-label">Member teams</label>
-            <div class="form-text mb-2">A team already in another guild is moved here when you tick it.</div>
+            <div class="form-text mb-2">A team can be in several guilds: ticking it here does not remove it from its other guilds.</div>
             <div th:replace="~{fragments/layout :: teamPicker(${allTeams}, ${guild.teamIds}, 'Member teams')}"></div>
         </div>
         <button class="btn btn-primary" type="submit">Save</button>

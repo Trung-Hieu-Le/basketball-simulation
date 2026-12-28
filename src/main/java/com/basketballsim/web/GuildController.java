@@ -6,9 +6,10 @@ import com.basketballsim.repo.GuildRepository;
 import com.basketballsim.repo.TeamRepository;
 import com.basketballsim.service.GuildService;
 import jakarta.validation.Valid;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -35,9 +36,12 @@ public class GuildController {
 
     @GetMapping
     public String index(Model model) {
-        Map<Long, List<Team>> members = teams.findAllByDeletedAtIsNullOrderByNameAsc().stream()
-                .filter(t -> t.getGuild() != null)
-                .collect(Collectors.groupingBy(t -> t.getGuild().getId()));
+        Map<Long, List<Team>> members = new HashMap<>();
+        for (Team t : teams.findAllByDeletedAtIsNullOrderByNameAsc()) {
+            for (Guild g : t.getGuilds()) {
+                members.computeIfAbsent(g.getId(), k -> new ArrayList<>()).add(t);
+            }
+        }
         model.addAttribute("guilds", guilds.findAllByOrderByNameAsc());
         model.addAttribute("members", members);
         return "guilds/index";
@@ -69,7 +73,7 @@ public class GuildController {
     public String edit(@PathVariable Long id, Model model) {
         Guild guild = guilds.findById(id).orElseThrow(() -> new NotFound("Guild " + id));
         List<Team> members = teams.findAllByDeletedAtIsNullOrderByNameAsc().stream()
-                .filter(t -> t.getGuild() != null && t.getGuild().getId().equals(id)).toList();
+                .filter(t -> t.isInGuild(id)).toList();
         model.addAttribute("guild", GuildInput.from(guild, members));
         return formView(model, id);
     }

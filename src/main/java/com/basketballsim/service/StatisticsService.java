@@ -82,8 +82,8 @@ public class StatisticsService {
         for (Team t : allTeams) {
             byId.put(t.getId(), t);
             byName.put(t.getName(), t);
-            Guild g = t.getGuild();
-            infos.add(new TeamInfo(t.getId(), t.getName(), g == null ? null : g.getId(), g == null ? null : g.getName()));
+            List<Long> guildIds = t.getGuilds().stream().map(Guild::getId).toList();
+            infos.add(new TeamInfo(t.getId(), t.getName(), guildIds, guildIds.isEmpty() ? null : t.getGuildNames()));
             names.put(t.getId(), t.getName());
         }
         // REGION is its own page: its results use the second ("cup") medal slot and are never mixed with the others
@@ -136,7 +136,7 @@ public class StatisticsService {
         Map<Long, String> names = new LinkedHashMap<>();
         Map<Long, Team> byId = new LinkedHashMap<>();
         for (Team t : allTeams) {
-            infos.add(new TeamInfo(t.getId(), t.getName(), null, null));
+            infos.add(new TeamInfo(t.getId(), t.getName(), List.of(), null));
             names.put(t.getId(), t.getName());
             byId.put(t.getId(), t);
         }

@@ -9,7 +9,7 @@
         <h1 class="h3 mb-0">Guilds</h1>
         <a class="btn btn-primary" th:href="@{/guilds/new}" data-modal-form>New guild</a>
     </div>
-    <p class="text-muted">A guild is just a group of teams. A team can be in one guild; guilds do not play each other.</p>
+    <p class="text-muted">A guild is just a group of teams. A team can be in several guilds; guilds do not play each other, they only show which group has the best results.</p>
     <table class="table align-middle">
         <thead><tr><th>Name</th><th>Short</th><th>Teams</th><th>Description</th><th></th></tr></thead>
         <tbody>
@@ -23,7 +23,7 @@
             <td th:text="${g.description}">—</td>
             <td class="text-end text-nowrap">
                 <a class="btn btn-sm btn-outline-secondary" th:href="@{/guilds/{id}/edit(id=${g.id})}" data-modal-form>Edit</a>
-                <button type="button" class="btn btn-sm btn-outline-danger" data-confirm th:data-action="@{/guilds/{id}/delete(id=${g.id})}" data-message="Delete this guild? Its teams are kept but leave the guild.">Delete</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-confirm th:data-action="@{/guilds/{id}/delete(id=${g.id})}" data-message="Delete this guild? Its teams are kept but leave this guild.">Delete</button>
             </td>
         </tr>
         <tr th:if="${#lists.isEmpty(guilds)}"><td colspan="5" class="text-muted">No guilds yet.</td></tr>

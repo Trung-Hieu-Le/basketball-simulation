@@ -15,7 +15,8 @@ import java.util.Set;
 /** Pure statistics maths over already-loaded results (no database), so it can be unit tested by hand. */
 public final class StatisticsCalculator {
 
-    public record TeamInfo(long id, String name, Long guildId, String guildName) {
+    /** @param guildIds every guild the team is in (a team can be in several); guildName is their joined names or null */
+    public record TeamInfo(long id, String name, List<Long> guildIds, String guildName) {
     }
 
     /**
@@ -169,23 +170,27 @@ public final class StatisticsCalculator {
         }
     }
 
-    /** Sums the member teams of each guild (current membership). Guilds without teams appear with zeros. */
+    /**
+     * Sums the member teams of each guild (current membership). A team in several guilds counts in each of them, so
+     * the guild rows can add up to more than the league total. Guilds without teams appear with zeros.
+     */
     public static List<GuildTotals> byGuild(Map<Long, String> guildNames, Collection<TeamTotals> teams) {
         Map<Long, int[]> g = new LinkedHashMap<>(); // teams, wins, losses, titles, cupTitles
         for (Long id : guildNames.keySet()) {
             g.put(id, new int[5]);
         }
         for (TeamTotals row : teams) {
-            Long gid = row.team().guildId();
-            int[] s = gid == null ? null : g.get(gid);
-            if (s == null) {
-                continue;
+            for (Long gid : row.team().guildIds()) {
+                int[] s = g.get(gid);
+                if (s == null) {
+                    continue;
+                }
+                s[0]++;
+                s[1] += row.wins();
+                s[2] += row.losses();
+                s[3] += row.titles();
+                s[4] += row.cupTitles();
             }
-            s[0]++;
-            s[1] += row.wins();
-            s[2] += row.losses();
-            s[3] += row.titles();
-            s[4] += row.cupTitles();
         }
         List<GuildTotals> rows = new ArrayList<>();
         for (Map.Entry<Long, String> e : guildNames.entrySet()) {

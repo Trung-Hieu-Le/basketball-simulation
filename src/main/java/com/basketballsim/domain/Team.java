@@ -8,10 +8,17 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.hibernate.annotations.BatchSize;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -39,10 +46,16 @@ public class Team {
     @JoinColumn(name = "region_id")
     private Region region;
 
-    /** Optional grouping; set from the guild pages, untouched by the team form. */
-    @ManyToOne
-    @JoinColumn(name = "guild_id")
-    private Guild guild;
+    /**
+     * Guilds the team belongs to (many to many, table guild_teams); set from the guild pages, untouched by the team
+     * form. EAGER with a batch size on purpose: pages show the guild names of every team and the session is closed
+     * before rendering, and the batch loads all of them in one extra query.
+     */
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "guild_teams", joinColumns = @JoinColumn(name = "team_id"),
+            inverseJoinColumns = @JoinColumn(name = "guild_id"))
+    @BatchSize(size = 200)
+    private Set<Guild> guilds = new LinkedHashSet<>();
 
     @Column(name = "color_1", nullable = false, length = 7)
     private String color1 = "#1f2937";
@@ -101,5 +114,14 @@ public class Team {
     /** Average of the eight stats, used to rank teams (e.g. when picking teams for a season). */
     public double overall() {
         return toRatings().overall();
+    }
+
+    /** "Guild A, Guild B" (alphabetical), empty when the team is in no guild. */
+    public String getGuildNames() {
+        return guilds.stream().map(Guild::getName).sorted(String.CASE_INSENSITIVE_ORDER).collect(Collectors.joining(", "));
+    }
+
+    public boolean isInGuild(Long guildId) {
+        return guilds.stream().anyMatch(g -> g.getId().equals(guildId));
     }
 }

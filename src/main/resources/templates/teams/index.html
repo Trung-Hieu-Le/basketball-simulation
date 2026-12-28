@@ -41,7 +41,7 @@
                     <span th:replace="~{fragments/layout :: teamTag(${t})}"></span>
                 </td>
                 <td th:text="${t.region != null} ? ${t.region.name} : '—'">Region</td>
-                <td th:text="${t.guild != null} ? ${t.guild.name} : '—'">Guild</td>
+                <td th:text="${t.guildNames != ''} ? ${t.guildNames} : '—'">Guild</td>
                 <td th:text="${t.insideScoring}">50</td>
                 <td th:text="${t.outsideShooting}">50</td>
                 <td th:text="${t.playmaking}">50</td>

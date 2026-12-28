@@ -97,7 +97,7 @@
                th:data-rating="${#numbers.formatDecimal(t.overall(), 1, 1, 'POINT')}" th:data-color="${t.color1}">
             <input type="checkbox" name="teamIds" th:value="${t.id}" th:id="${'pick-' + t.id}" th:checked="${#lists.contains(selected, t.id)}">
             <span th:replace="~{fragments/layout :: teamTag(${t})}"></span>
-            <span class="pp-meta"><span th:text="${t.region != null} ? ${t.region.shortName} : '—'">JP</span> · OVR <span th:text="${#numbers.formatDecimal(t.overall(), 1, 1)}">50.0</span><span th:if="${t.guild != null}" th:text="' · ' + ${t.guild.name}"></span></span>
+            <span class="pp-meta"><span th:text="${t.region != null} ? ${t.region.shortName} : '—'">JP</span> · OVR <span th:text="${#numbers.formatDecimal(t.overall(), 1, 1)}">50.0</span><span th:if="${t.guildNames != ''}" th:text="' · ' + ${t.guildNames}"></span></span>
             <span class="pp-tick" aria-hidden="true"></span>
         </label>
     </div>

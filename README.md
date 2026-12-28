@@ -183,7 +183,7 @@ Component `fragments/court-bracket` nhận `BracketView` (`left` = EAST trên + 
 
 ### Guild
 
-Trang `/guilds`: nhóm các đội vào một guild (tên, tên ngắn, mô tả, tick các đội thành viên). Guild **chỉ là nhóm**, không có giải đấu giữa các guild. Một đội thuộc tối đa một guild (cột `teams.guild_id`, migration `V7`); tick một đội đang ở guild khác thì đội đó chuyển sang guild này. Xóa guild thì các đội vẫn còn, chỉ mất guild.
+Trang `/guilds`: nhóm các đội vào một guild (tên, tên ngắn, mô tả, tick các đội thành viên). Guild **chỉ là nhóm**, không có giải đấu giữa các guild. Quan hệ **n-n** giống football: một đội có thể ở nhiều guild (bảng `guild_teams`, migration `V14`, dữ liệu cũ của `teams.guild_id` được chép sang rồi bỏ cột). Tick một đội không làm nó rời guild khác. Không có standing hay position riêng cho guild; trang thống kê chỉ cộng thành tích các đội thành viên để xem nhóm nào tốt (đội ở nhiều guild được tính ở từng guild, nên tổng các guild có thể lớn hơn tổng giải). Xóa guild thì các đội vẫn còn, chỉ mất guild. Dữ liệu mẫu (48 guild, 156 thành viên) được chép từ football bằng migration `V15` (ghép đội theo tên), cũng có trong file SQL TiDB.
 
 ### Hiệu chỉnh engine
 

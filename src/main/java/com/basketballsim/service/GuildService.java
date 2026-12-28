@@ -22,20 +22,20 @@ public class GuildService {
     }
 
     /**
-     * Saves the guild and makes {@code teamIds} exactly its members: listed teams join (leaving any other guild,
-     * since a team has one guild), unlisted current members leave. Unknown ids are ignored.
+     * Saves the guild and makes {@code teamIds} exactly its members: listed teams join (they keep their other guilds,
+     * a team can be in several), unlisted current members leave. Unknown ids are ignored.
      */
     @Transactional
     public void save(Guild guild, Collection<Long> teamIds) {
         guilds.save(guild);
         Set<Long> wanted = teamIds == null ? Set.of() : new HashSet<>(teamIds);
         for (Team team : teams.findAllByDeletedAtIsNullOrderByNameAsc()) {
-            boolean member = team.getGuild() != null && team.getGuild().getId().equals(guild.getId());
+            boolean member = team.isInGuild(guild.getId());
             boolean listed = wanted.contains(team.getId());
             if (listed && !member) {
-                team.setGuild(guild);
+                team.getGuilds().add(guild);
             } else if (!listed && member) {
-                team.setGuild(null);
+                team.getGuilds().removeIf(g -> g.getId().equals(guild.getId()));
             }
         }
     }
@@ -43,10 +43,8 @@ public class GuildService {
     /** Members are released first (the FK would also do it) so no stale team stays attached in this session. */
     @Transactional
     public void delete(Long guildId) {
-        for (Team team : teams.findAllByDeletedAtIsNullOrderByNameAsc()) {
-            if (team.getGuild() != null && team.getGuild().getId().equals(guildId)) {
-                team.setGuild(null);
-            }
+        for (Team team : teams.findAllByOrderByNameAsc()) { // deleted teams too: their membership rows go as well
+            team.getGuilds().removeIf(g -> g.getId().equals(guildId));
         }
         teams.flush();
         guilds.deleteById(guildId);
