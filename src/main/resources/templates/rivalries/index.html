@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Rivalries')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main class="container-fluid pp-main my-4 px-3 px-lg-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Rivalries</h1>
+        <a class="btn btn-primary" th:href="@{/rivalries/new}">New rivalry</a>
+    </div>
+    <p class="text-muted">
+        Any two teams in the same rivalry play their games with more fouls and turnovers, scaled by intensity (1–10).
+        The effect is the same for both teams. It applies to every game played from now on, including quick matches;
+        changing a rivalry later changes how already played games would replay, so their detail pages may refuse to open.
+    </p>
+    <table class="table align-middle">
+        <thead><tr><th>Name</th><th>Intensity</th><th>Teams</th><th>Description</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rivalries}">
+            <td th:text="${r.name}">Name</td>
+            <td th:text="${r.intensity}">5</td>
+            <td>
+                <span th:each="t, st : ${r.teams}"><span th:text="${t.name}">Team</span><span th:unless="${st.last}">, </span></span>
+            </td>
+            <td th:text="${r.description}">—</td>
+            <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/rivalries/{id}/edit(id=${r.id})}">Edit</a>
+                <form class="d-inline" method="post" th:action="@{/rivalries/{id}/delete(id=${r.id})}"
+                      onsubmit="return confirm('Delete this rivalry?')">
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(rivalries)}"><td colspan="5" class="text-muted">No rivalries yet.</td></tr>
+        </tbody>
+    </table>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

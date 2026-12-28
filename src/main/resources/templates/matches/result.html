@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Match result')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main class="pp-main my-4 px-3 px-lg-4" style="max-width: 900px">
+    <h1 class="h3 mb-3">Match result</h1>
+    <div class="bb-scoreboard">
+        <div class="bb-team" th:classappend="${result.homeWin} ? 'is-winner'" th:text="${result.homeName}">Home</div>
+        <div class="bb-score"><span th:text="${result.homeScore}">0</span> – <span th:text="${result.awayScore}">0</span></div>
+        <div class="bb-team" th:classappend="${!result.homeWin} ? 'is-winner'" th:text="${result.awayName}">Away</div>
+    </div>
+    <div class="bb-meta">
+        <span th:if="${result.overtimes > 0}" th:text="${result.overtimes} + ' overtime(s) · '"></span>
+        Referee: <span th:text="${referee != null} ? ${referee.name} : 'none (neutral)'">Referee</span>
+        · Meta: <span th:text="${meta.displayName}">Balanced</span>
+        <span th:if="${rivalryIntensity > 0}">· Rivalry, intensity <span th:text="${rivalryIntensity}">5</span>/10</span>
+        · Seed: <code class="pp-mono" th:text="${result.seed}">0</code>
+    </div>
+
+    <table class="table table-sm text-center">
+        <thead>
+        <tr><th class="text-start">Team</th><th th:each="label : ${result.periodLabels}" th:text="${label}">Q1</th><th>T</th></tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td class="text-start" th:text="${result.homeName}">Home</td>
+            <td th:each="p : ${result.homeQuarters}" th:text="${p}">0</td>
+            <td><strong th:text="${result.homeScore}">0</strong></td>
+        </tr>
+        <tr>
+            <td class="text-start" th:text="${result.awayName}">Away</td>
+            <td th:each="p : ${result.awayQuarters}" th:text="${p}">0</td>
+            <td><strong th:text="${result.awayScore}">0</strong></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <table class="table table-sm text-center">
+        <thead>
+        <tr><th class="text-start">Team stats</th><th th:text="${result.homeName}">Home</th><th th:text="${result.awayName}">Away</th></tr>
+        </thead>
+        <tbody>
+        <tr><td class="text-start">Possessions</td><td th:text="${result.homeBox.possessions}">0</td><td th:text="${result.awayBox.possessions}">0</td></tr>
+        <tr><td class="text-start">Field goals</td>
+            <td th:text="${result.homeBox.fgm} + '/' + ${result.homeBox.fga} + ' (' + ${#numbers.formatDecimal(result.homeBox.fgPct, 1, 1)} + '%)'">0</td>
+            <td th:text="${result.awayBox.fgm} + '/' + ${result.awayBox.fga} + ' (' + ${#numbers.formatDecimal(result.awayBox.fgPct, 1, 1)} + '%)'">0</td></tr>
+        <tr><td class="text-start">3-pointers</td>
+            <td th:text="${result.homeBox.tpm} + '/' + ${result.homeBox.tpa} + ' (' + ${#numbers.formatDecimal(result.homeBox.tpPct, 1, 1)} + '%)'">0</td>
+            <td th:text="${result.awayBox.tpm} + '/' + ${result.awayBox.tpa} + ' (' + ${#numbers.formatDecimal(result.awayBox.tpPct, 1, 1)} + '%)'">0</td></tr>
+        <tr><td class="text-start">Free throws</td>
+            <td th:text="${result.homeBox.ftm} + '/' + ${result.homeBox.fta} + ' (' + ${#numbers.formatDecimal(result.homeBox.ftPct, 1, 1)} + '%)'">0</td>
+            <td th:text="${result.awayBox.ftm} + '/' + ${result.awayBox.fta} + ' (' + ${#numbers.formatDecimal(result.awayBox.ftPct, 1, 1)} + '%)'">0</td></tr>
+        <tr><td class="text-start">Rebounds (off.)</td>
+            <td th:text="${result.homeBox.rebounds} + ' (' + ${result.homeBox.oreb} + ')'">0</td>
+            <td th:text="${result.awayBox.rebounds} + ' (' + ${result.awayBox.oreb} + ')'">0</td></tr>
+        <tr><td class="text-start">Turnovers</td><td th:text="${result.homeBox.turnovers}">0</td><td th:text="${result.awayBox.turnovers}">0</td></tr>
+        <tr><td class="text-start">Team fouls</td><td th:text="${result.homeBox.fouls}">0</td><td th:text="${result.awayBox.fouls}">0</td></tr>
+        <tr><td class="text-start">Technical fouls</td><td th:text="${result.homeBox.technicals}">0</td><td th:text="${result.awayBox.technicals}">0</td></tr>
+        </tbody>
+    </table>
+
+    <a class="btn btn-primary" th:if="${backUrl == null}" th:href="@{/matches/quick}">Another match</a>
+    <a class="btn btn-primary" th:if="${backUrl != null}" th:href="@{${backUrl}}">Back to the season</a>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

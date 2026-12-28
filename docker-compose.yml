@@ -1,0 +1,4 @@
+# Lối tắt: chạy `docker compose up --build` ngay ở thư mục gốc (tự đọc .env ở đây).
+# Cấu hình thật nằm ở deploy/compose/docker-compose.yml (cùng cách tổ chức với bank_project).
+include:
+  - deploy/compose/docker-compose.yml

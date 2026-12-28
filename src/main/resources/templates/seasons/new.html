@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('New season')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main class="pp-main my-4 px-3 px-lg-4" style="max-width: 640px">
+    <h1 class="h3 mb-3">New season</h1>
+    <p class="text-muted">
+        League structure: 2 conferences × 3 divisions, so the number of teams must be a multiple of
+        <strong th:text="${groups}">6</strong>. The strongest teams (by overall rating) are picked and dealt into
+        the six divisions in snake order so they stay balanced.
+        <span th:text="${available}">0</span> team(s) available.
+    </p>
+    <form method="post" th:action="@{/seasons}">
+        <div class="mb-3">
+            <label class="form-label" for="teamCount">Number of teams</label>
+            <select class="form-select" id="teamCount" name="teamCount" required>
+                <option th:each="c, it : ${teamCounts}" th:value="${c}" th:text="${c + ' teams (2 conferences × 3 divisions)'}"
+                        th:selected="${it.last}">12 teams</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="meta">Season meta</label>
+            <select class="form-select" id="meta" name="meta">
+                <option value="">Random</option>
+                <option th:each="m : ${metas}" th:value="${m.name()}" th:text="${m.displayName}"
+                        th:selected="${m.name() == 'BALANCED'}">Balanced</option>
+            </select>
+            <div class="form-text">The style of play favoured all season; it nudges every match the same way for both teams.</div>
+            <ul class="small text-muted mt-2 mb-0">
+                <li th:each="m : ${metas}"><strong th:text="${m.displayName}">Balanced</strong>: <span th:text="${m.description}">...</span></li>
+            </ul>
+        </div>
+        <button class="btn btn-primary" type="submit" th:disabled="${#lists.isEmpty(teamCounts)}">Create season</button>
+        <a class="btn btn-link" th:href="@{/seasons}">Cancel</a>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

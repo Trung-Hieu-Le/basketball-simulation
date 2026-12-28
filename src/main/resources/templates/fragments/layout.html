@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' · Basketball Simulation'">Basketball Simulation</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/font-awesome.all.min.css}">
+    <!-- PitchPulse design-system fonts (same as football-simulation); falls back to system fonts when offline -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@500;600;700&family=Red+Hat+Text:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/pitchpulse.css}">
+    <link rel="stylesheet" th:href="@{/css/basketball.css}">
+</head>
+<body>
+<div th:fragment="nav">
+    <div class="pp-ribbon" aria-hidden="true"></div>
+    <nav class="navbar navbar-expand-lg pp-nav sticky-top" aria-label="Main navigation">
+        <div class="container-fluid">
+            <a class="pp-brand" th:href="@{/}"><span class="pp-brand-mark" aria-hidden="true">🏀</span>Basketball Sim</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-lg-auto">
+                    <li class="nav-item"><a class="nav-link" th:classappend="${currentPath == '/'} ? 'active'" th:href="@{/}">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/seasons')} ? 'active'" th:href="@{/seasons}">Seasons</a></li>
+                    <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/statistics')} ? 'active'" th:href="@{/statistics}">Statistics</a></li>
+                    <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/guilds')} ? 'active'" th:href="@{/guilds}">Guilds</a></li>
+                    <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/matches')} ? 'active'" th:href="@{/matches/quick}">Quick match</a></li>
+                    <li class="pp-nav-sep d-none d-lg-block" aria-hidden="true"></li>
+                    <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/teams')} ? 'active'" th:href="@{/teams}">Teams</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" th:classappend="${#strings.startsWith(currentPath, '/regions') or #strings.startsWith(currentPath, '/referees')} ? 'active'" href="#" data-bs-toggle="dropdown">Settings</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" th:href="@{/regions}">Regions</a></li>
+                            <li><a class="dropdown-item" th:href="@{/rivalries}">Rivalries</a></li>
+                            <li><a class="dropdown-item" th:href="@{/referees}">Referees</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+</div>
+<div th:fragment="flash">
+    <div class="alert alert-success alert-dismissible fade show m-3 mb-0" role="alert" th:if="${message}">
+        <span th:text="${message}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div class="alert alert-danger alert-dismissible fade show m-3 mb-0" role="alert" th:if="${error}">
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+</div>
+<footer th:fragment="footer">
+    <div class="pp-footer">
+        <div class="container-fluid px-3 px-lg-4 py-3 d-flex flex-wrap justify-content-between gap-2">
+            <span>Basketball Simulation · Team-level · Possession-based Match Engine</span>
+            <span class="pp-mono">4 × 12' + OT · bonus after 4 fouls</span>
+        </div>
+    </div>
+    <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+</footer>
+</body>
+</html>

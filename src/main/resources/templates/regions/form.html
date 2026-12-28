@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Region')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main class="pp-main my-4 px-3 px-lg-4" style="max-width: 640px">
+    <h1 class="h3 mb-3" th:text="${regionId == null} ? 'New region' : 'Edit region'">Region</h1>
+    <form method="post" th:object="${region}"
+          th:action="${regionId == null} ? @{/regions} : @{/regions/{id}(id=${regionId})}">
+        <div class="mb-3">
+            <label class="form-label" for="name">Name</label>
+            <input class="form-control" id="name" th:field="*{name}">
+            <div class="text-danger small" th:errors="*{name}"></div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="shortName">Short name</label>
+            <input class="form-control" id="shortName" th:field="*{shortName}">
+            <div class="text-danger small" th:errors="*{shortName}"></div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="description">Description</label>
+            <input class="form-control" id="description" th:field="*{description}">
+            <div class="text-danger small" th:errors="*{description}"></div>
+        </div>
+        <button class="btn btn-primary" type="submit">Save</button>
+        <a class="btn btn-link" th:href="@{/regions}">Cancel</a>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

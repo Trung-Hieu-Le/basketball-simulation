@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main class="container-fluid pp-main my-4 px-3 px-lg-4">
+    <h1 class="mb-3">Basketball Simulation</h1>
+    <p class="lead">Team-level, possession-based simulation. Teams only, no players. One representative referee per match.</p>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><a class="card text-decoration-none" th:href="@{/teams}"><div class="card-body"><div class="fs-2" th:text="${teamCount}">0</div>Teams</div></a></div>
+        <div class="col-6 col-md-3"><a class="card text-decoration-none" th:href="@{/regions}"><div class="card-body"><div class="fs-2" th:text="${regionCount}">0</div>Regions</div></a></div>
+        <div class="col-6 col-md-3"><a class="card text-decoration-none" th:href="@{/referees}"><div class="card-body"><div class="fs-2" th:text="${refereeCount}">0</div>Referees</div></a></div>
+        <div class="col-6 col-md-3"><a class="card text-decoration-none" th:href="@{/seasons}"><div class="card-body"><div class="fs-2" th:text="${seasonCount}">0</div>Seasons</div></a></div>
+    </div>
+    <a class="btn btn-primary" th:href="@{/matches/quick}">Play a quick match</a>
+    <a class="btn btn-outline-primary" th:href="@{/seasons/new}">Create a season</a>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

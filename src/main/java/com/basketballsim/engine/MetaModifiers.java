@@ -1,0 +1,90 @@
+package com.basketballsim.engine;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Multipliers a {@link SeasonMeta} puts on the engine. Applied identically to both teams, so a meta changes how a
+ * match plays out but never who it favours. 1.0 = no change; every value is clamped to [MIN_FACTOR, MAX_FACTOR].
+ *
+ * <p>All coefficients are in the {@link #TABLE} below: tune a meta by editing its row only. Each meta raises 2-3
+ * things and lowers 2-3 things so that none is simply better.
+ *
+ * <p>Notes: {@code pace} is applied as a whole number of possessions per period ({@code round(25 x pace)}), so
+ * 1.10 and 1.12 both give 28; and the multipliers are applied after the engine's own clamps, so a derived chance can
+ * slightly exceed that clamp's max (except the 3-point share, which is clamped again).
+ */
+public record MetaModifiers(
+        double pace,
+        double threePointRate,
+        double threePointAccuracy,
+        double twoPointAccuracy,
+        double turnoverRate,
+        double offensiveRebound,
+        double foulRate) {
+
+    public static final double MIN_FACTOR = 0.75;
+    public static final double MAX_FACTOR = 1.25;
+
+    /** No meta: every factor 1.0, so the engine behaves exactly as it does without this feature. */
+    public static final MetaModifiers NEUTRAL = new MetaModifiers(1, 1, 1, 1, 1, 1, 1);
+
+    // ---- Coefficients per meta (edit here) ----
+    //                                     pace  3rate 3acc  2acc  tov   oreb  foul
+    private static final Map<SeasonMeta, MetaModifiers> TABLE = new EnumMap<>(SeasonMeta.class);
+
+    static {
+        TABLE.put(SeasonMeta.BALANCED, NEUTRAL);
+        // up: pace, 3-point rate | down: offensive rebounds, foul rate
+        TABLE.put(SeasonMeta.PACE_AND_SPACE, new MetaModifiers(1.10, 1.15, 1.00, 1.00, 1.00, 0.90, 0.95));
+        // up: 3-point rate, 3-point accuracy | down: 2-point accuracy, offensive rebounds, foul rate
+        TABLE.put(SeasonMeta.THREE_POINT_HEAVY, new MetaModifiers(1.00, 1.25, 1.03, 0.97, 1.00, 0.92, 0.92));
+        // up: 2-point accuracy, offensive rebounds, foul rate | down: 3-point rate, pace
+        TABLE.put(SeasonMeta.INSIDE_PAINT, new MetaModifiers(0.95, 0.80, 1.00, 1.04, 1.00, 1.12, 1.12));
+        // up: turnover rate, offensive rebounds | down: pace, 3-point rate, 3-point accuracy
+        TABLE.put(SeasonMeta.DEFENSIVE_GRIND, new MetaModifiers(0.92, 0.92, 0.98, 1.00, 1.08, 1.08, 1.00));
+        // up: pace, 2-point accuracy, turnover rate | down: offensive rebounds, foul rate
+        TABLE.put(SeasonMeta.TRANSITION, new MetaModifiers(1.12, 1.00, 1.00, 1.03, 1.12, 0.88, 0.95));
+        // up: 2- and 3-point accuracy | down: turnover rate, pace, foul rate
+        TABLE.put(SeasonMeta.BALL_MOVEMENT, new MetaModifiers(0.95, 1.00, 1.03, 1.02, 0.85, 1.00, 0.95));
+        // up: foul rate, offensive rebounds, turnover rate | down: pace, 3-point accuracy
+        TABLE.put(SeasonMeta.PHYSICAL, new MetaModifiers(0.95, 1.00, 0.97, 1.00, 1.05, 1.10, 1.20));
+    }
+
+    /** Fails fast (also when the class loads) on a factor outside [MIN_FACTOR, MAX_FACTOR] instead of hiding a typo. */
+    public MetaModifiers {
+        check("pace", pace);
+        check("threePointRate", threePointRate);
+        check("threePointAccuracy", threePointAccuracy);
+        check("twoPointAccuracy", twoPointAccuracy);
+        check("turnoverRate", turnoverRate);
+        check("offensiveRebound", offensiveRebound);
+        check("foulRate", foulRate);
+    }
+
+    /** Numbers of factors above / below 1.0 (a meta should raise 2-3 things and lower 2-3 things). */
+    public int raised() {
+        return (int) java.util.stream.DoubleStream.of(factors()).filter(f -> f > 1.0).count();
+    }
+
+    public int lowered() {
+        return (int) java.util.stream.DoubleStream.of(factors()).filter(f -> f < 1.0).count();
+    }
+
+    private double[] factors() {
+        return new double[] {pace, threePointRate, threePointAccuracy, twoPointAccuracy,
+                turnoverRate, offensiveRebound, foulRate};
+    }
+
+    /** @param meta the season meta, or null for none (= neutral) */
+    public static MetaModifiers of(SeasonMeta meta) {
+        return meta == null ? NEUTRAL : TABLE.getOrDefault(meta, NEUTRAL);
+    }
+
+    private static void check(String name, double value) {
+        if (!(value >= MIN_FACTOR && value <= MAX_FACTOR)) { // also rejects NaN
+            throw new IllegalArgumentException(name + " factor " + value + " is outside ["
+                    + MIN_FACTOR + ", " + MAX_FACTOR + "]");
+        }
+    }
+}

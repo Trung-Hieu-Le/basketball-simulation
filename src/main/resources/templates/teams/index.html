@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Teams')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main class="container-fluid pp-main my-4 px-3 px-lg-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Teams</h1>
+        <a class="btn btn-primary" th:href="@{/teams/new}">New team</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+            <tr>
+                <th>Team</th><th>Region</th><th>Guild</th>
+                <th class="stat-col" title="Inside scoring">INS</th>
+                <th class="stat-col" title="Outside shooting">SHT</th>
+                <th class="stat-col" title="Playmaking">PLY</th>
+                <th class="stat-col" title="Ball security">BSC</th>
+                <th class="stat-col" title="Rebounding">REB</th>
+                <th class="stat-col" title="Perimeter defense">PDF</th>
+                <th class="stat-col" title="Interior defense">IDF</th>
+                <th class="stat-col" title="Discipline (fewer fouls)">DSC</th>
+                <th class="stat-col">OVR</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="t : ${teams}">
+                <td>
+                    <span class="swatch" th:style="'background:' + ${t.color1}"></span>
+                    <span class="swatch" th:style="'background:' + ${t.color2}"></span>
+                    <strong th:text="${t.name}">Team</strong> <small class="text-muted" th:text="${t.shortName}">TM</small>
+                </td>
+                <td th:text="${t.region != null} ? ${t.region.name} : '—'">Region</td>
+                <td th:text="${t.guild != null} ? ${t.guild.name} : '—'">Guild</td>
+                <td th:text="${t.insideScoring}">50</td>
+                <td th:text="${t.outsideShooting}">50</td>
+                <td th:text="${t.playmaking}">50</td>
+                <td th:text="${t.ballSecurity}">50</td>
+                <td th:text="${t.rebounding}">50</td>
+                <td th:text="${t.perimeterDefense}">50</td>
+                <td th:text="${t.interiorDefense}">50</td>
+                <td th:text="${t.discipline}">50</td>
+                <td th:text="${#numbers.formatDecimal(t.overall(), 1, 1)}">50.0</td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/teams/{id}/edit(id=${t.id})}">Edit</a>
+                    <form class="d-inline" method="post" th:action="@{/teams/{id}/delete(id=${t.id})}"
+                          onsubmit="return confirm('Delete this team?')">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(teams)}"><td colspan="12" class="text-muted">No teams yet.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quick match')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main class="pp-main my-4 px-3 px-lg-4" style="max-width: 720px">
+    <h1 class="h3 mb-3">Quick match</h1>
+    <form method="post" th:action="@{/matches/quick}">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="homeId">Home</label>
+                <select class="form-select" id="homeId" name="homeId" required>
+                    <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}">Team</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="awayId">Away</label>
+                <select class="form-select" id="awayId" name="awayId" required>
+                    <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}">Team</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="refereeId">Referee</label>
+                <select class="form-select" id="refereeId" name="refereeId">
+                    <option value="">Random</option>
+                    <option th:each="r : ${referees}" th:value="${r.id}" th:text="${r.name}">Referee</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="meta">Season meta</label>
+                <select class="form-select" id="meta" name="meta">
+                    <option th:each="m : ${metas}" th:value="${m.name()}" th:text="${m.displayName}">Balanced</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="seed">Seed (optional, same seed = same match)</label>
+                <input class="form-control" id="seed" name="seed" type="number">
+            </div>
+        </div>
+        <button class="btn btn-primary mt-4" type="submit">Simulate</button>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Render Blueprint: one Docker web service. The database is TiDB Cloud (external), so no database block here.
+# Secrets are NOT stored in this file: "sync: false" makes Render ask for the value in the dashboard.
+# Render builds the last stage of the Dockerfile (runtime).
+services:
+  - type: web
+    name: basketball-simulation
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_DATASOURCE_URL   # jdbc:mysql://<tidb-host>:4000/<db>?sslMode=VERIFY_IDENTITY
+        sync: false
+      - key: DB_USER                 # TiDB user, looks like <prefix>.root
+        sync: false
+      - key: DB_PASSWORD
+        sync: false

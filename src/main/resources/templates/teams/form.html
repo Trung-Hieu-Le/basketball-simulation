@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Team')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main class="pp-main my-4 px-3 px-lg-4" style="max-width: 760px">
+    <h1 class="h3 mb-3" th:text="${teamId == null} ? 'New team' : 'Edit team'">Team</h1>
+    <form method="post" th:object="${form}"
+          th:action="${teamId == null} ? @{/teams} : @{/teams/{id}(id=${teamId})}">
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label" for="name">Name</label>
+                <input class="form-control" id="name" th:field="*{name}">
+                <div class="text-danger small" th:errors="*{name}"></div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="shortName">Short name</label>
+                <input class="form-control" id="shortName" th:field="*{shortName}">
+                <div class="text-danger small" th:errors="*{shortName}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="regionId">Region</label>
+                <select class="form-select" id="regionId" th:field="*{regionId}">
+                    <option value="">— none —</option>
+                    <option th:each="r : ${regions}" th:value="${r.id}" th:text="${r.name}">Region</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="color1">Color 1</label>
+                <input class="form-control" id="color1" th:field="*{color1}" placeholder="#1f2937">
+                <div class="text-danger small" th:errors="*{color1}"></div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="color2">Color 2</label>
+                <input class="form-control" id="color2" th:field="*{color2}" placeholder="#f9fafb">
+                <div class="text-danger small" th:errors="*{color2}"></div>
+            </div>
+        </div>
+
+        <h2 class="h5 mt-4">Ratings (1–100, 50 = average)</h2>
+        <div class="row g-3">
+            <div class="col-6 col-md-3" th:each="s : ${#strings.listSplit('insideScoring,outsideShooting,playmaking,ballSecurity,rebounding,perimeterDefense,interiorDefense,discipline', ',')}">
+                <label class="form-label" th:for="${s}" th:text="${s}">stat</label>
+                <input class="form-control" type="number" min="1" max="100" th:id="${s}" th:field="*{__${s}__}">
+                <div class="text-danger small" th:errors="*{__${s}__}"></div>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <button class="btn btn-primary" type="submit">Save</button>
+            <a class="btn btn-link" th:href="@{/teams}">Cancel</a>
+        </div>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

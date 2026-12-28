@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: basketball-simulation
+  datasource:
+    # Docker compose overrides the URL; credentials only ever come from the environment.
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3307/basketball?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Schema is owned by Flyway (db/migration); Hibernate never changes or validates it.
+      ddl-auto: none
+  flyway:
+    enabled: true
+  thymeleaf:
+    cache: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+server:
+  # Render tells the app which port to bind through PORT; locally and in compose it stays 8080.
+  port: ${PORT:8080}
+  error:
+    include-message: never

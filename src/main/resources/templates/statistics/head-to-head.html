@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Head to head')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main class="container-fluid pp-main my-4 px-3 px-lg-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Head to head</h1>
+        <a class="btn btn-outline-secondary" th:href="@{/statistics}">Back to statistics</a>
+    </div>
+    <form method="get" th:action="@{/statistics/head-to-head}" class="row g-2 mb-3">
+        <div class="col-md-4">
+            <select class="form-select" name="a" aria-label="Team A">
+                <option value="">Team A…</option>
+                <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}"
+                        th:selected="${a != null and a == t.id}">Team</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <select class="form-select" name="b" aria-label="Team B">
+                <option value="">Team B…</option>
+                <option th:each="t : ${teams}" th:value="${t.id}" th:text="${t.name}"
+                        th:selected="${b != null and b == t.id}">Team</option>
+            </select>
+        </div>
+        <div class="col-md-2"><button class="btn btn-primary" type="submit">Compare</button></div>
+    </form>
+
+    <div th:if="${result != null}">
+        <h2 class="h5"><span th:text="${result.a().name}">A</span> vs <span th:text="${result.b().name}">B</span></h2>
+        <table class="table table-sm align-middle" style="max-width: 640px">
+            <thead>
+            <tr><th>Competition</th><th>Games</th>
+                <th th:text="${result.a().shortName} + ' W'">A W</th>
+                <th th:text="${result.b().shortName} + ' W'">B W</th>
+                <th>Points</th><th>Diff (A)</th></tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td>Regular season</td>
+                <td th:text="${result.regular().games()}">0</td>
+                <td th:text="${result.regular().winsA()}">0</td>
+                <td th:text="${result.regular().winsB()}">0</td>
+                <td th:text="${result.regular().pointsA()} + '–' + ${result.regular().pointsB()}">0–0</td>
+                <td th:text="${result.regular().diff()}">0</td>
+            </tr>
+            <tr>
+                <td>Play-In and playoffs</td>
+                <td th:text="${result.playoffs().games()}">0</td>
+                <td th:text="${result.playoffs().winsA()}">0</td>
+                <td th:text="${result.playoffs().winsB()}">0</td>
+                <td th:text="${result.playoffs().pointsA()} + '–' + ${result.playoffs().pointsB()}">0–0</td>
+                <td th:text="${result.playoffs().diff()}">0</td>
+            </tr>
+            <tr>
+                <td>NBA Cup</td>
+                <td th:text="${result.cup().games()}">0</td>
+                <td th:text="${result.cup().winsA()}">0</td>
+                <td th:text="${result.cup().winsB()}">0</td>
+                <td th:text="${result.cup().pointsA()} + '–' + ${result.cup().pointsB()}">0–0</td>
+                <td th:text="${result.cup().diff()}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

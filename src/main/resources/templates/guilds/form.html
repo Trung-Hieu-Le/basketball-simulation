@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Guild')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main class="pp-main my-4 px-3 px-lg-4" style="max-width: 720px">
+    <h1 class="h3 mb-3" th:text="${guildId == null} ? 'New guild' : 'Edit guild'">Guild</h1>
+    <form method="post" th:object="${guild}"
+          th:action="${guildId == null} ? @{/guilds} : @{/guilds/{id}(id=${guildId})}">
+        <div class="mb-3">
+            <label class="form-label" for="name">Name</label>
+            <input class="form-control" id="name" th:field="*{name}">
+            <div class="text-danger small" th:errors="*{name}"></div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="shortName">Short name</label>
+            <input class="form-control" id="shortName" th:field="*{shortName}">
+            <div class="text-danger small" th:errors="*{shortName}"></div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="description">Description</label>
+            <input class="form-control" id="description" th:field="*{description}">
+            <div class="text-danger small" th:errors="*{description}"></div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Member teams</label>
+            <div class="form-text mb-2">A team already in another guild is moved here when you tick it.</div>
+            <div class="row">
+                <div class="col-sm-6" th:each="t : ${allTeams}">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" th:id="${'team' + t.id}"
+                               name="teamIds" th:value="${t.id}"
+                               th:checked="${guild.teamIds.contains(t.id)}">
+                        <label class="form-check-label" th:for="${'team' + t.id}">
+                            <span th:text="${t.name}">Team</span>
+                            <small class="text-muted"
+                                   th:if="${t.guild != null and (guildId == null or t.guild.id != guildId)}"
+                                   th:text="'(' + ${t.guild.name} + ')'"></small>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button class="btn btn-primary" type="submit">Save</button>
+        <a class="btn btn-link" th:href="@{/guilds}">Cancel</a>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

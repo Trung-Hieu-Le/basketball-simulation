@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Statistics')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main class="container-fluid pp-main my-4 px-3 px-lg-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Statistics</h1>
+        <a class="btn btn-outline-primary" th:href="@{/statistics/head-to-head}">Head to head</a>
+    </div>
+
+    <h2 class="h5 mt-3">Champions by season</h2>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Season</th><th>Champion</th><th>Runner-up</th><th>NBA Cup</th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${overview.champions()}">
+                <td><a th:href="@{/seasons/{id}(id=${c.seasonId()})}" th:text="${c.seasonName()}">Season 1</a></td>
+                <td><strong th:text="${c.champion() != null} ? ${c.champion()} : '—'">Team</strong></td>
+                <td th:text="${c.runnerUp() != null} ? ${c.runnerUp()} : '—'">Team</td>
+                <td th:text="${c.cupChampion() != null} ? ${c.cupChampion()} : '—'">Team</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(overview.champions())}">
+                <td colspan="4" class="text-muted">No finished Finals or Cup yet.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="h5 mt-4">All-time team table <small class="text-muted">(regular season games)</small></h2>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+            <tr>
+                <th>Team</th><th>Guild</th><th>Seasons</th><th>W</th><th>L</th><th>Pct</th>
+                <th>PF</th><th>PA</th><th>Diff</th><th>Titles</th><th>Finals lost</th><th>Cups</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${overview.teams()}">
+                <td th:text="${r.team().name()}">Team</td>
+                <td th:text="${r.team().guildName() != null} ? ${r.team().guildName()} : '—'">Guild</td>
+                <td th:text="${r.seasons()}">0</td>
+                <td th:text="${r.wins()}">0</td>
+                <td th:text="${r.losses()}">0</td>
+                <td th:text="${#numbers.formatDecimal(r.pct(), 1, 3, 'POINT')}">0.000</td>
+                <td th:text="${r.pointsFor()}">0</td>
+                <td th:text="${r.pointsAgainst()}">0</td>
+                <td th:text="${r.diff()}">0</td>
+                <td th:text="${r.titles()}">0</td>
+                <td th:text="${r.finalsLost()}">0</td>
+                <td th:text="${r.cupTitles()}">0</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(overview.teams())}"><td colspan="12" class="text-muted">No teams.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="h5 mt-4">Guilds <small class="text-muted">(sum of current members' records)</small></h2>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Guild</th><th>Teams</th><th>W</th><th>L</th><th>Pct</th><th>Titles</th><th>Cups</th></tr></thead>
+            <tbody>
+            <tr th:each="g : ${overview.guilds()}">
+                <td th:text="${g.name()}">Guild</td>
+                <td th:text="${g.teams()}">0</td>
+                <td th:text="${g.wins()}">0</td>
+                <td th:text="${g.losses()}">0</td>
+                <td th:text="${#numbers.formatDecimal(g.pct(), 1, 3, 'POINT')}">0.000</td>
+                <td th:text="${g.titles()}">0</td>
+                <td th:text="${g.cupTitles()}">0</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(overview.guilds())}">
+                <td colspan="7" class="text-muted">No guilds yet. <a th:href="@{/guilds/new}">Create one</a>.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

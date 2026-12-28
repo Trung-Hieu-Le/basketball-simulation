@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Referee')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main class="pp-main my-4 px-3 px-lg-4" style="max-width: 640px">
+    <h1 class="h3 mb-3" th:text="${refereeId == null} ? 'New referee' : 'Edit referee'">Referee</h1>
+    <form method="post" th:object="${referee}"
+          th:action="${refereeId == null} ? @{/referees} : @{/referees/{id}(id=${refereeId})}">
+        <div class="mb-3">
+            <label class="form-label" for="name">Name</label>
+            <input class="form-control" id="name" th:field="*{name}">
+            <div class="text-danger small" th:errors="*{name}"></div>
+        </div>
+        <div class="row g-3">
+            <div class="col-6" th:each="s : ${#strings.listSplit('strictness,advantage,consistency,technicalTendency', ',')}">
+                <label class="form-label" th:for="${s}" th:text="${s}">stat</label>
+                <input class="form-control" type="number" min="0" max="10" th:id="${s}" th:field="*{__${s}__}">
+                <div class="text-danger small" th:errors="*{__${s}__}"></div>
+            </div>
+        </div>
+        <div class="mt-4">
+            <button class="btn btn-primary" type="submit">Save</button>
+            <a class="btn btn-link" th:href="@{/referees}">Cancel</a>
+        </div>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
