@@ -42,9 +42,21 @@ class RegionBracketPlannerTest {
     }
 
     @Test
+    void eightySevenTeamsNeedTwentyThreePlayInGames() {
+        Plan plan = RegionBracketPlanner.plan(87);
+        assertEquals(64, plan.bracketSize());
+        assertEquals(41, plan.directSpots());
+        assertEquals(23, plan.playInPairs().size());
+        assertEquals(42, plan.playInPairs().get(0)[0]);
+        assertEquals(87, plan.playInPairs().get(0)[1]);
+        assertEquals(64, plan.playInPairs().get(22)[0]);
+        assertEquals(65, plan.playInPairs().get(22)[1]);
+    }
+
+    @Test
     void bracketSeatsAreFilled() {
         // direct seeds + play-in winners must exactly fill the bracket
-        for (int n = RegionBracketPlanner.MIN_TEAMS; n <= RegionBracketPlanner.MAX_TEAMS; n++) {
+        for (int n = RegionBracketPlanner.MIN_TEAMS; n <= 130; n++) {
             Plan plan = RegionBracketPlanner.plan(n);
             assertEquals(plan.bracketSize(), plan.directSpots() + plan.playInPairs().size() + (plan.hasPlayIn() ? 0 : plan.bracketSize() - plan.directSpots()), "n=" + n);
             if (plan.hasPlayIn()) {
@@ -56,7 +68,7 @@ class RegionBracketPlannerTest {
     /** Every slot but the first Winner round is fed exactly twice (once as A, once as B); no feed points nowhere. */
     @Test
     void everySlotIsFedOnceAsAAndOnceAsB() {
-        for (int k : new int[] {4, 8, 16, 32}) {
+        for (int k : new int[] {4, 8, 16, 32, 64}) {
             Plan plan = RegionBracketPlanner.plan(k);
             Set<String> keys = plan.slots().stream().map(Slot::key).collect(Collectors.toSet());
             Map<String, Integer> asA = new HashMap<>();

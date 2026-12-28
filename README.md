@@ -173,9 +173,9 @@ Component `fragments/court-bracket` nhận `BracketView` (`left` = EAST trên + 
 
 ### Region (loại season REGION)
 
-- Chọn tay 4 đến 32 đội (hoặc để trống picker: lấy các đội ELO cao nhất). Không có conference, không vòng loại, không regular season.
+- Chọn tay từ 4 đội trở lên (không giới hạn trên) (hoặc để trống picker: lấy các đội ELO cao nhất). Không có conference, không vòng loại, không regular season.
 - Seed 1 là đội ELO cao nhất lúc tạo season; seed quyết định cặp đấu và sân nhà (seed tốt hơn làm chủ nhà).
-- Số đội không phải lũy thừa của 2 thì có **Play-In** (trận đơn, seed tốt nhất gặp seed kém nhất) để lấy các suất còn lại; sau đó bracket **double elimination** gồm **Winner bracket** và **Lower bracket** (port từ football, `RegionBracketPlanner`).
+- Số đội không phải lũy thừa của 2 thì có **Play-In** (trận đơn, seed tốt nhất gặp seed kém nhất; ví dụ 87 đội: bracket lấy 64, có 23 cặp Play-In của các đội ELO thấp nhất) để lấy các suất còn lại; sau đó bracket **double elimination** gồm **Winner bracket** và **Lower bracket** (port từ football, `RegionBracketPlanner`).
 - Thua ở Winner bracket thì rơi xuống Lower bracket; thua ở Lower là hết. Người thắng Winner Final chờ ở Grand Final, gặp người thắng Lower Final (một trận, không có trận reset).
 - Top 4: nhất/nhì từ Grand Final, hạng 3 là đội thua Lower Final, hạng 4 là đội thua trận tranh hạng 4. Mọi trận là trận đơn trong bảng `series` (phase REGION, stage PLAYIN/WINNER/LOWER/FOURTH/LFINAL/GRAND) nên trang series, preview và chi tiết trận dùng chung.
 - "Simulate next round" chơi mọi trận đã đủ hai đội rồi chuyển đội thắng/thua đi tiếp. Migration `V13` thêm `season_teams.seed`.

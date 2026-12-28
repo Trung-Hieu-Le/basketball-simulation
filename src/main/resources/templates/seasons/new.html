@@ -7,8 +7,8 @@
 <main th:attr="data-competition=${type.slug}" class="pp-main my-4 px-3 px-lg-4" style="max-width: 1100px">
     <h1 class="h3 mb-3">New <span th:text="${type.label.toLowerCase()}">league</span> season</h1>
     <p class="text-muted" th:if="${type.name() == 'REGION'}">
-        A region season has no conferences: pick 4 to 32 teams (or leave the picker empty for the highest-ELO teams).
-        Seeds follow ELO. If the number is not a power of two, the lowest seeds play a single-game Play-In first; then a
+        A region season has no conferences: pick at least 4 teams (no upper limit) (or leave the picker empty for the highest-ELO teams).
+        Seeds follow ELO. If the number is not a power of two, the lowest-ELO teams play a single-game Play-In first (e.g. 87 teams: the bracket takes 64, so 23 Play-In games); then a
         double-elimination bracket (Winner bracket + Lower bracket) decides the Top 4.
         <span th:text="${available}">0</span> active team(s) available.
     </p>

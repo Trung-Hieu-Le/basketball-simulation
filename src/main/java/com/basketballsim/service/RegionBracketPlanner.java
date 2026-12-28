@@ -21,7 +21,6 @@ import java.util.Map;
 public final class RegionBracketPlanner {
 
     public static final int MIN_TEAMS = 4;
-    public static final int MAX_TEAMS = 32;
     public static final int BEST_OF = 1;
 
     private RegionBracketPlanner() {
@@ -72,8 +71,8 @@ public final class RegionBracketPlanner {
     }
 
     public static Plan plan(int teamCount) {
-        if (teamCount < MIN_TEAMS || teamCount > MAX_TEAMS) {
-            throw new IllegalArgumentException("A region season needs " + MIN_TEAMS + " to " + MAX_TEAMS + " teams.");
+        if (teamCount < MIN_TEAMS) {
+            throw new IllegalArgumentException("A region season needs at least " + MIN_TEAMS + " teams.");
         }
         int pad = pad(teamCount);
         int direct = Math.max(0, pad - teamCount);

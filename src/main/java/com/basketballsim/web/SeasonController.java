@@ -111,7 +111,7 @@ public class SeasonController {
         model.addAttribute("regionList", regions.findAllByOrderByNameAsc());
         model.addAttribute("groups", SeasonService.GROUPS);
         model.addAttribute("regionMin", RegionBracketPlanner.MIN_TEAMS);
-        model.addAttribute("regionMax", Math.min(RegionBracketPlanner.MAX_TEAMS, available));
+        model.addAttribute("regionMax", available);
         model.addAttribute("metas", SeasonMeta.values());
         return "seasons/new";
     }

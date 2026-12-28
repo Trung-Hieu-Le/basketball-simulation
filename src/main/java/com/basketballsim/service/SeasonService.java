@@ -118,14 +118,13 @@ public class SeasonService {
     }
 
     /**
-     * REGION season: {@code teamCount} (4..32) hand-picked teams, or the highest-ELO active teams when none are picked.
+     * REGION season: {@code teamCount} (at least 4, no upper limit) hand-picked teams, or the highest-ELO active teams when none are picked.
      * No conferences: seed 1 is the best ELO and decides the bracket and home court.
      */
     @Transactional
     public Season createRegion(int teamCount, SeasonMeta meta, List<Long> teamIds) {
-        if (teamCount < RegionBracketPlanner.MIN_TEAMS || teamCount > RegionBracketPlanner.MAX_TEAMS) {
-            throw new IllegalArgumentException("A region season needs " + RegionBracketPlanner.MIN_TEAMS + " to "
-                    + RegionBracketPlanner.MAX_TEAMS + " teams.");
+        if (teamCount < RegionBracketPlanner.MIN_TEAMS) {
+            throw new IllegalArgumentException("A region season needs at least " + RegionBracketPlanner.MIN_TEAMS + " teams.");
         }
         long available = teams.countByDeletedAtIsNull();
         if (teamCount > available) {
