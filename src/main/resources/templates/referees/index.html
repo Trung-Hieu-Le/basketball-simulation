@@ -12,10 +12,11 @@
     <p class="text-muted small">Stats are 0–10, 5 = neutral. Strictness: more fouls. Advantage: lets play go, fewer fouls.
         Consistency: low = random swing in fouls from match to match. Technical tendency: technical fouls (one free throw).</p>
     <table class="table align-middle">
-        <thead><tr><th>Name</th><th>Strictness</th><th>Advantage</th><th>Consistency</th><th>Technical</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Shirt</th><th>Strictness</th><th>Advantage</th><th>Consistency</th><th>Technical</th><th></th></tr></thead>
         <tbody>
         <tr th:each="r : ${referees}">
             <td th:text="${r.name}">Name</td>
+            <td><span th:replace="~{fragments/layout :: badge('REF', ${r.color1}, ${r.color2}, ${r.color3}, ${r.shirtType})}"></span></td>
             <td th:text="${r.strictness}">5</td>
             <td th:text="${r.advantage}">5</td>
             <td th:text="${r.consistency}">5</td>
@@ -28,7 +29,7 @@
                 </form>
             </td>
         </tr>
-        <tr th:if="${#lists.isEmpty(referees)}"><td colspan="6" class="text-muted">No referees yet (matches then run with a neutral referee).</td></tr>
+        <tr th:if="${#lists.isEmpty(referees)}"><td colspan="7" class="text-muted">No referees yet (matches then run with a neutral referee).</td></tr>
         </tbody>
     </table>
 </main>

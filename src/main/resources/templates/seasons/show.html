@@ -31,7 +31,7 @@
                     <ul class="list-group list-group-flush">
                         <li class="list-group-item d-flex justify-content-between" th:each="st : ${entry.value}">
                             <span>
-                                <span class="swatch" th:style="'background:' + ${st.team.color1}"></span>
+                                <span th:replace="~{fragments/layout :: badge(${st.team.shortName}, ${st.team.color1}, ${st.team.color2}, ${st.team.color3}, ${st.team.shirtType})}"></span>
                                 <span th:text="${st.team.name}">Team</span>
                             </span>
                             <small class="text-muted" th:text="${#numbers.formatDecimal(st.team.overall(), 1, 1)}">50.0</small>

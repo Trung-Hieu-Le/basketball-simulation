@@ -1,0 +1,335 @@
+.team-badge {
+    --c1: #1e88e5;
+    --c2: #ffffff;
+    --c3: #000;
+
+    color: var(--c3);
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    padding: 3px 3px;
+    display: inline-block;
+    width: 90px;
+    text-align: center;
+    font-weight: bold;
+    white-space: nowrap;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0);
+}
+
+/* Solid & Gradient */
+.shirt-solid {
+    background: var(--c1);
+    box-shadow: inset 0 0 0 2px var(--c2);
+}
+
+.shirt-sleeves {
+    background: linear-gradient(
+        90deg,
+        var(--c2) 0 18%,
+        var(--c1) 18% 82%,
+        var(--c2) 82%
+    );
+}
+
+.shirt-gradient {
+    background: radial-gradient(circle, var(--c1), var(--c2));
+}
+.shirt-plasma-gradient {
+    background: conic-gradient(from 0deg at 50% 50%,
+            var(--c2) 0deg,
+            var(--c1) 60deg,
+            var(--c2) 120deg,
+            var(--c1) 180deg,
+            var(--c2) 240deg,
+            var(--c1) 300deg);
+    background-size: 22px 22px;
+    background-position: 0 0, 25px 25px;
+}
+
+.shirt-burst-gradient {
+    background:
+        conic-gradient(
+            from 0deg,
+            var(--c2),
+            transparent 75deg,
+            var(--c2) 120deg,
+            transparent 150deg,
+            var(--c2) 210deg,
+            transparent 250deg,
+            var(--c2) 285deg,
+            transparent 320deg
+        ),
+        var(--c1);
+}
+
+/* Half Patterns */
+.shirt-half-vertical {
+    background: linear-gradient(90deg, var(--c1) 50%, var(--c2) 50%);
+}
+
+.shirt-half-horizontal {
+    background: linear-gradient(180deg, var(--c1) 50%, var(--c2) 50%);
+}
+
+.shirt-diagonal {
+    background: linear-gradient(135deg, var(--c1) 50%, var(--c2) 50%);
+}
+
+/* Stripes */
+.shirt-line-vertical {
+    background: linear-gradient(
+        90deg,
+        var(--c1) 0 38%,
+        var(--c2) 38% 62%,
+        var(--c1) 62%
+    );
+}
+
+.shirt-line-horizontal {
+    background: linear-gradient(
+        180deg,
+        var(--c1) 0 38%,
+        var(--c2) 38% 62%,
+        var(--c1) 62%
+    );
+}
+
+.shirt-sash {
+    background: linear-gradient(
+        135deg,
+        var(--c1) 0 38%,
+        var(--c2) 38% 62%,
+        var(--c1) 62%
+    );
+}
+
+.shirt-stripes-vertical {
+    background: repeating-linear-gradient(
+        90deg,
+        var(--c1) 0 10%,
+        var(--c2) 10% 15%
+    );
+}
+
+.shirt-stripes-horizontal {
+    background: repeating-linear-gradient(
+        180deg,
+        var(--c1) 0 6px,
+        var(--c2) 6px 8px
+    );
+}
+
+.shirt-stripes-diagonal {
+    background: linear-gradient(
+        135deg,
+        var(--c2) 25%,
+        var(--c1) 25%,
+        var(--c1) 50%,
+        var(--c2) 50%,
+        var(--c2) 75%,
+        var(--c1) 75%
+    );
+    background-size: 24px 24px;
+}
+
+/* Dots & Grid */
+.shirt-checkered {
+    background: conic-gradient(
+        from 90deg,
+        var(--c1) 25%,
+        var(--c2) 25% 50%,
+        var(--c1) 50% 75%,
+        var(--c2) 75%
+    );
+    background-size: 20px 20px;
+}
+
+.shirt-diamond {
+    background: conic-gradient(
+        from 135deg,
+        var(--c1) 25%,
+        var(--c2) 25% 50%,
+        var(--c1) 50% 75%,
+        var(--c2) 75%
+    );
+    background-size: 15px 15px;
+}
+
+.shirt-flag-grid {
+    background:
+        linear-gradient(135deg, var(--c2) 25%, transparent 25%) 0 10px/20px 20px,
+        linear-gradient(-135deg, var(--c2) 25%, transparent 25%) 20px 0/20px
+            20px;
+    background-color: var(--c1);
+}
+
+.shirt-triangle-grid {
+    background:
+        repeating-linear-gradient(
+            60deg,
+            transparent 0 6px,
+            var(--c2) 8px 8px,
+            transparent 5px 10px
+        ),
+        repeating-linear-gradient(
+            -60deg,
+            transparent 0 6px,
+            var(--c2) 8px 8px,
+            transparent 5px 10px
+        ),
+        repeating-linear-gradient(
+            0deg,
+            transparent 0 8px,
+            var(--c2) 10px 10px,
+            transparent 5px 10px
+        ),
+        var(--c1);
+}
+
+.shirt-cross-fine {
+    background:
+        linear-gradient(var(--c2) 1px, transparent 1px),
+        linear-gradient(90deg, var(--c2) 1px, transparent 1px);
+    background-size: 11px 11px;
+    background-color: var(--c1);
+}
+
+.shirt-dots {
+    background:
+        radial-gradient(circle, var(--c2) 2px, transparent 2px),
+        radial-gradient(circle, var(--c2) 2px, transparent 2px);
+    background-size: 12px 12px;
+    background-position:
+        0 0,
+        6px 6px;
+    background-color: var(--c1);
+}
+
+.shirt-concentric {
+    background:
+        radial-gradient(circle, transparent 20%, var(--c2) 20% 26%, transparent 26%),
+        radial-gradient(circle, transparent 45%, var(--c2) 45% 51%, transparent 51%),
+        radial-gradient(circle, transparent 68%, var(--c2) 68% 74%, transparent 74%);
+    background-size: 16px 16px;
+    background-color: var(--c1);
+}
+
+/* Shapes */
+.shirt-flower {
+    background:
+        radial-gradient(circle at 15px 8px, var(--c2) 3px, transparent 3px),
+        radial-gradient(circle at 21px 13px, var(--c2) 3px, transparent 3px),
+        radial-gradient(circle at 18px 19px, var(--c2) 3px, transparent 3px),
+        radial-gradient(circle at 8px 13px, var(--c2) 3px, transparent 3px),
+        radial-gradient(circle at 11px 19px, var(--c2) 3px, transparent 3px),
+        radial-gradient(circle at 15px 14px, var(--c2) 2px, transparent 2px);
+    background-size: 30px 30px;
+    background-color: var(--c1);
+}
+
+.shirt-wave {
+    background:
+        radial-gradient(ellipse 20px 6px at 50% 0, var(--c2) 40%, transparent 41%) 0 0 / 20px 8px,
+        radial-gradient(ellipse 20px 6px at 50% 100%, var(--c2) 40%, transparent 41%) 10px 4px / 20px 8px;
+    background-color: var(--c1);
+    /* background:
+        radial-gradient(
+                10.1px at 50% calc(100% + 7px),
+                #0000 calc(99% - 3px),
+                var(--c2) calc(101% - 3px) 99%,
+                #0000 101%
+            )
+            calc(50% - 10px) calc(50% - 4px + 0.5px) / 20px 8px,
+        radial-gradient(
+                10.1px at 50% -7px,
+                #0000 calc(99% - 3px),
+                var(--c2) calc(101% - 3px) 99%,
+                #0000 101%
+            )
+            50% calc(50% + 4px) / 20px 8px;
+
+    background-color: var(--c1); */
+}
+
+.shirt-herringbone {
+    background:
+        linear-gradient(135deg, var(--c2) 25%, transparent 25%),
+        linear-gradient(225deg, var(--c2) 25%, transparent 25%),
+        linear-gradient(315deg, var(--c2) 25%, transparent 25%),
+        linear-gradient(45deg, var(--c2) 25%, transparent 25%);
+    background-position: 5px 0, 5px 0, 0 0, 0 0;
+    background-size: 10px 10px;
+    background-color: var(--c1);
+}
+
+.shirt-firework {
+    background: repeating-conic-gradient(
+        from 30deg,
+        var(--c2) 0 12deg,
+        transparent 12deg 28deg
+    );
+    background-size: 90px 50px;
+    background-color: var(--c1);
+}
+
+.shirt-tribal {
+    background: repeating-conic-gradient(
+        from -20deg,
+        var(--c2) 0 8deg,
+        transparent 8deg 10deg,
+        var(--c2) 10deg 24deg,
+        transparent 24deg 40deg
+    );
+    background-size: 30px 32px;
+    background-color: var(--c1);
+}
+
+.shirt-confetti {
+    background:
+        /* dots */
+        radial-gradient(circle at 6% 12%,  rgb(from var(--c2) r g b / .75) 1px, transparent 2px),
+        radial-gradient(circle at 14% 78%, rgb(from var(--c2) r g b / .60) 3px, transparent 4px),
+        radial-gradient(circle at 22% 35%, rgb(from var(--c2) r g b / .90) 2px, transparent 3px),
+        radial-gradient(circle at 31% 62%, rgb(from var(--c2) r g b / .50) 1px, transparent 2px),
+        radial-gradient(circle at 39% 18%, rgb(from var(--c2) r g b / .80) 4px, transparent 5px),
+
+        radial-gradient(circle at 47% 86%, rgb(from var(--c2) r g b / .70) 2px, transparent 3px),
+        radial-gradient(circle at 55% 44%, rgb(from var(--c2) r g b / .55) 3px, transparent 4px),
+        radial-gradient(circle at 63% 24%, rgb(from var(--c2) r g b / .85) 1px, transparent 2px),
+        radial-gradient(circle at 71% 73%, rgb(from var(--c2) r g b / .65) 4px, transparent 5px),
+        radial-gradient(circle at 79% 39%, rgb(from var(--c2) r g b / .75) 2px, transparent 3px),
+
+        radial-gradient(circle at 87% 14%, rgb(from var(--c2) r g b / .55) 3px, transparent 4px),
+        radial-gradient(circle at 94% 58%, rgb(from var(--c2) r g b / .80) 1px, transparent 2px),
+        radial-gradient(circle at 10% 48%, rgb(from var(--c2) r g b / .70) 2px, transparent 3px),
+        radial-gradient(circle at 18% 92%, rgb(from var(--c2) r g b / .60) 4px, transparent 5px),
+        radial-gradient(circle at 29% 8%,  rgb(from var(--c2) r g b / .85) 1px, transparent 2px),
+
+        radial-gradient(circle at 44% 55%, rgb(from var(--c2) r g b / .50) 3px, transparent 4px),
+        radial-gradient(circle at 58% 95%, rgb(from var(--c2) r g b / .90) 2px, transparent 3px),
+        radial-gradient(circle at 69% 7%,  rgb(from var(--c2) r g b / .65) 4px, transparent 5px),
+        radial-gradient(circle at 83% 82%, rgb(from var(--c2) r g b / .75) 1px, transparent 2px),
+        radial-gradient(circle at 97% 28%, rgb(from var(--c2) r g b / .60) 3px, transparent 4px),
+
+        /* short lines */
+        linear-gradient(22deg,
+            transparent 48%,
+            rgb(from var(--c2) r g b / .55) 49% 51%,
+            transparent 52%),
+
+        linear-gradient(-37deg,
+            transparent 32%,
+            rgb(from var(--c2) r g b / .45) 33% 35%,
+            transparent 36%),
+
+        linear-gradient(71deg,
+            transparent 60%,
+            rgb(from var(--c2) r g b / .35) 61% 62%,
+            transparent 63%),
+
+        linear-gradient(-81deg,
+            transparent 18%,
+            rgb(from var(--c2) r g b / .5) 19% 21%,
+            transparent 22%),
+
+        var(--c1);
+}

@@ -3,6 +3,8 @@ package com.basketballsim.domain;
 import com.basketballsim.engine.TeamRatings;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -48,6 +50,13 @@ public class Team {
 
     @Column(name = "color_2", nullable = false, length = 7)
     private String color2 = "#f9fafb";
+
+    @Column(name = "color_3", nullable = false, length = 7)
+    private String color3 = "#ffffff";
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "shirt_type", nullable = false, length = 30)
+    private ShirtType shirtType = ShirtType.GRADIENT;
 
     @Column(name = "inside_scoring", nullable = false)
     private int insideScoring = 50;

@@ -1,5 +1,6 @@
 package com.basketballsim.web;
 
+import com.basketballsim.domain.ShirtType;
 import com.basketballsim.domain.Team;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -33,6 +34,12 @@ public class TeamForm {
     @Pattern(regexp = HEX, message = "Use a hex colour like #f9fafb")
     private String color2 = "#f9fafb";
 
+    @Pattern(regexp = HEX, message = "Use a hex colour like #ffffff")
+    private String color3 = "#ffffff";
+
+    @NotNull
+    private ShirtType shirtType = ShirtType.GRADIENT;
+
     @NotNull @Min(Team.STAT_MIN) @Max(Team.STAT_MAX)
     private Integer insideScoring = 50;
 
@@ -64,6 +71,8 @@ public class TeamForm {
         f.regionId = team.getRegion() == null ? null : team.getRegion().getId();
         f.color1 = team.getColor1();
         f.color2 = team.getColor2();
+        f.color3 = team.getColor3();
+        f.shirtType = team.getShirtType();
         f.insideScoring = team.getInsideScoring();
         f.outsideShooting = team.getOutsideShooting();
         f.playmaking = team.getPlaymaking();
@@ -80,6 +89,8 @@ public class TeamForm {
         team.setShortName(shortName.trim());
         team.setColor1(color1);
         team.setColor2(color2);
+        team.setColor3(color3);
+        team.setShirtType(shirtType);
         team.setInsideScoring(insideScoring);
         team.setOutsideShooting(outsideShooting);
         team.setPlaymaking(playmaking);

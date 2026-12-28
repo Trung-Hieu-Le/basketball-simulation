@@ -3,6 +3,8 @@ package com.basketballsim.domain;
 import com.basketballsim.engine.MatchContext;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -34,6 +36,19 @@ public class Referee {
     @Size(max = 100)
     @Column(nullable = false, length = 100)
     private String name;
+
+    @Column(name = "color_1", nullable = false, length = 7)
+    private String color1 = "#000000";
+
+    @Column(name = "color_2", nullable = false, length = 7)
+    private String color2 = "#ffffff";
+
+    @Column(name = "color_3", nullable = false, length = 7)
+    private String color3 = "#ffffff";
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "shirt_type", nullable = false, length = 30)
+    private ShirtType shirtType = ShirtType.SOLID;
 
     @Min(STAT_MIN) @Max(STAT_MAX)
     @Column(nullable = false)

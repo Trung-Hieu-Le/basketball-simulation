@@ -1,5 +1,5 @@
 -- Basketball Simulation - standalone schema + sample data for TiDB Cloud (MySQL-compatible).
--- Equivalent to Flyway migrations V1..V8 flattened into one script (a fresh database at the latest version).
+-- Equivalent to Flyway migrations V1..V9 flattened into one script (a fresh database at the latest version).
 --
 -- Import:
 --   mysql --comments -u <user> -h <host> -P 4000 -p <db> < basketball-simulation-tidb.sql
@@ -46,6 +46,8 @@ CREATE TABLE `teams` (
   `guild_id` BIGINT DEFAULT NULL,
   `color_1` VARCHAR(7) NOT NULL DEFAULT '#1f2937',
   `color_2` VARCHAR(7) NOT NULL DEFAULT '#f9fafb',
+  `color_3` VARCHAR(7) NOT NULL DEFAULT '#ffffff',
+  `shirt_type` VARCHAR(30) NOT NULL DEFAULT 'GRADIENT',
   `inside_scoring` INT NOT NULL DEFAULT 50,
   `outside_shooting` INT NOT NULL DEFAULT 50,
   `playmaking` INT NOT NULL DEFAULT 50,
@@ -66,6 +68,10 @@ CREATE TABLE `teams` (
 CREATE TABLE `referees` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(100) NOT NULL,
+  `color_1` VARCHAR(7) NOT NULL DEFAULT '#000000',
+  `color_2` VARCHAR(7) NOT NULL DEFAULT '#ffffff',
+  `color_3` VARCHAR(7) NOT NULL DEFAULT '#ffffff',
+  `shirt_type` VARCHAR(30) NOT NULL DEFAULT 'SOLID',
   `strictness` INT NOT NULL DEFAULT 5,
   `advantage` INT NOT NULL DEFAULT 5,
   `consistency` INT NOT NULL DEFAULT 5,
@@ -254,3 +260,18 @@ INSERT INTO `referees` (`name`, `strictness`, `advantage`, `consistency`, `techn
   ('R. Calder',    6, 5, 7, 5),
   ('M. Okoye',     3, 7, 5, 3),
   ('T. Lindqvist', 8, 3, 4, 7);
+
+-- Shirt badges for the sample data (same as V9).
+UPDATE `teams` SET `shirt_type` = 'STRIPES_VERTICAL'   WHERE `short_name` = 'HHK';
+UPDATE `teams` SET `shirt_type` = 'HALF_VERTICAL'      WHERE `short_name` = 'SWV';
+UPDATE `teams` SET `shirt_type` = 'SLEEVES'            WHERE `short_name` = 'GBR';
+UPDATE `teams` SET `shirt_type` = 'GRADIENT'           WHERE `short_name` = 'TRG';
+UPDATE `teams` SET `shirt_type` = 'DIAGONAL'           WHERE `short_name` = 'CFX';
+UPDATE `teams` SET `shirt_type` = 'SASH'               WHERE `short_name` = 'IHR';
+UPDATE `teams` SET `shirt_type` = 'STRIPES_HORIZONTAL' WHERE `short_name` = 'PBI';
+UPDATE `teams` SET `shirt_type` = 'BURST_GRADIENT'     WHERE `short_name` = 'ELX';
+UPDATE `teams` SET `shirt_type` = 'CHECKERED'          WHERE `short_name` = 'CST';
+UPDATE `teams` SET `shirt_type` = 'LINE_VERTICAL'      WHERE `short_name` = 'DVP';
+UPDATE `teams` SET `shirt_type` = 'WAVE'               WHERE `short_name` = 'WOW';
+UPDATE `teams` SET `shirt_type` = 'SOLID'              WHERE `short_name` = 'QFL';
+UPDATE `referees` SET `color_1` = '#1f2937', `color_2` = '#f9fafb', `color_3` = '#ffffff', `shirt_type` = 'SOLID';

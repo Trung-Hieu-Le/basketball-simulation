@@ -167,6 +167,10 @@ Hai đội trung bình (mọi chỉ số 50), không trọng tài, meta `BALANCE
 
 **Cách đo (nên biết):** máy phát triển không có Java, nên các số trên đo bằng một bản **port Node.js** của `MatchEngine` (cùng công thức và hằng số, 20–30 nghìn trận mỗi lần, bộ sinh số ngẫu nhiên khác Java). Thống kê phải giống, nhưng đây **chưa phải số đo từ chính code Java**. `EngineCalibrationTest` (3000 trận, khoảng chấp nhận rộng quanh số NBA) sẽ cho biết khi bạn chạy test; nếu đỏ thì chỉnh lại hằng. Các meta **chưa** hiệu chỉnh lại (đã kiểm theo test cũ chỉ ở mức đội mạnh vẫn thắng), và đổi hằng nền làm lệch nhẹ mọi kết quả cũ (trận đã lưu không replay được khi tỉ số đổi, giống khi đổi rating).
 
+### Áo đấu (badge)
+
+Đội có 3 màu (`color_1`, `color_2`, `color_3` = màu chữ) và **kiểu áo** `shirt_type`; trọng tài cũng có đủ 3 màu và kiểu áo. 27 kiểu (enum `ShirtType`) giống hệt football (`SOLID`, `STRIPES_VERTICAL`, `SASH`, `WAVE`...), CSS là `static/css/shirt.css` **copy nguyên từ football-simulation, không sửa**. Badge hiện ở danh sách đội (tên viết tắt), danh sách trọng tài và các bảng chia Conference/Division của season; các trang khác (cup, playoffs, thống kê) vẫn hiện tên thường. Migration `V9` thêm cột (đội mặc định `GRADIENT`, trọng tài `SOLID`) và gán kiểu áo cho 12 đội mẫu.
+
 ### Rivalry (derby)
 
 Trang `/rivalries` (menu Settings): một rivalry là nhóm từ 2 đội trở lên kèm **cường độ 1–10**. Hai đội bất kỳ cùng nằm trong một rivalry thì mọi trận giữa họ (mùa thường, Play-In, playoffs, Cup, quick match) có thêm lỗi và mất bóng; nếu hai đội thuộc nhiều rivalry thì lấy cường độ cao nhất. Tác dụng **giống nhau cho hai đội** nên không thiên vị ai, chỉ làm trận "nóng" hơn.
@@ -227,7 +231,7 @@ basketball-simulation/
     │   ├── service/         # MatchService, SeasonService, RegularSeasonService, ScheduleGenerator, StandingsCalculator
     │   └── web/             # Controller + form (Thymeleaf)
     ├── main/resources/
-    │   ├── db/migration/    # V1 schema, V2 dữ liệu mẫu hư cấu, V3 season meta, V4 lịch thi đấu (games), V5 postseason (series), V6 NBA Cup (cup_games), V7 guilds, V8 rivalries
+    │   ├── db/migration/    # V1 schema, V2 dữ liệu mẫu hư cấu, V3 season meta, V4 lịch thi đấu (games), V5 postseason (series), V6 NBA Cup (cup_games), V7 guilds, V8 rivalries, V9 shirts
     │   ├── static/css/      # theme PitchPulse copy từ football-simulation + basketball.css (màu nhấn cam)
     │   └── templates/       # Thymeleaf (fragments/layout.html: head, nav, flash, footer)
     └── test/java/           # MatchEngineTest, SeasonMetaTest, SeasonServiceTest, ScheduleGeneratorTest, StandingsCalculatorTest, GameTest
@@ -296,7 +300,7 @@ Render chạy app (Docker), TiDB Cloud là MySQL từ xa. **Chưa thử thật**
 
 ### Nạp DB bằng file SQL (TiDB)
 
-`database/basketball-simulation-tidb.sql` là schema V1–V8 gộp một file kèm dữ liệu mẫu, dùng khi muốn import tay vào TiDB (`mysql --comments -u <user> -h <host> -P 4000 -p <db> < database/basketball-simulation-tidb.sql`). Khi dùng file này phải chạy app với `SPRING_FLYWAY_ENABLED=false`, nếu không Flyway sẽ chạy lại V1 trên bảng đã có. Hoặc bỏ qua file này và để Flyway tự tạo schema trên DB trống. Chưa thử trên TiDB thật.
+`database/basketball-simulation-tidb.sql` là schema V1–V9 gộp một file kèm dữ liệu mẫu, dùng khi muốn import tay vào TiDB (`mysql --comments -u <user> -h <host> -P 4000 -p <db> < database/basketball-simulation-tidb.sql`). Khi dùng file này phải chạy app với `SPRING_FLYWAY_ENABLED=false`, nếu không Flyway sẽ chạy lại V1 trên bảng đã có. Hoặc bỏ qua file này và để Flyway tự tạo schema trên DB trống. Chưa thử trên TiDB thật.
 
 ## 7. Lưu ý
 

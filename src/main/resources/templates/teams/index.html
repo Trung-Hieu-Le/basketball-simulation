@@ -29,9 +29,8 @@
             <tbody>
             <tr th:each="t : ${teams}">
                 <td>
-                    <span class="swatch" th:style="'background:' + ${t.color1}"></span>
-                    <span class="swatch" th:style="'background:' + ${t.color2}"></span>
-                    <strong th:text="${t.name}">Team</strong> <small class="text-muted" th:text="${t.shortName}">TM</small>
+                    <span th:replace="~{fragments/layout :: badge(${t.shortName}, ${t.color1}, ${t.color2}, ${t.color3}, ${t.shirtType})}"></span>
+                    <strong th:text="${t.name}">Team</strong>
                 </td>
                 <td th:text="${t.region != null} ? ${t.region.name} : '—'">Region</td>
                 <td th:text="${t.guild != null} ? ${t.guild.name} : '—'">Guild</td>

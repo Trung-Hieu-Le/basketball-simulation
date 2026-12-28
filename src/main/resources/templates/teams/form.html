@@ -36,6 +36,18 @@
                 <input class="form-control" id="color2" th:field="*{color2}" placeholder="#f9fafb">
                 <div class="text-danger small" th:errors="*{color2}"></div>
             </div>
+            <div class="col-md-3">
+                <label class="form-label" for="color3">Color 3 (text)</label>
+                <input class="form-control" id="color3" th:field="*{color3}" placeholder="#ffffff">
+                <div class="text-danger small" th:errors="*{color3}"></div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="shirtType">Shirt</label>
+                <select class="form-select" id="shirtType" th:field="*{shirtType}">
+                    <option th:each="s : ${T(com.basketballsim.domain.ShirtType).values()}" th:value="${s}" th:text="${s.label}">Solid</option>
+                </select>
+                <div class="text-danger small" th:errors="*{shirtType}"></div>
+            </div>
         </div>
 
         <h2 class="h5 mt-4">Ratings (1–100, 50 = average)</h2>
