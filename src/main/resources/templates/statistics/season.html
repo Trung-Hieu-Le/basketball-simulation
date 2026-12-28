@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Season statistics')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main th:attr="data-competition=${stats.season().type.slug}" class="container-fluid pp-main my-4 px-3 px-lg-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0"><span th:text="${stats.season().name}">Season 1</span> · Statistics
+            <small class="badge text-bg-secondary align-middle" th:text="${stats.season().type.label}">League</small></h1>
+        <span>
+            <a class="btn btn-outline-secondary" th:href="@{/seasons/{id}(id=${stats.season().id})}">Season page</a>
+            <a class="btn btn-outline-primary" th:href="@{/statistics(type=${stats.season().type.name()})}">All-time</a>
+        </span>
+    </div>
+    <p class="text-muted">
+        Meta: <strong th:text="${stats.season().meta.displayName}">Balanced</strong>
+        · <span th:text="${stats.games()}">0</span> <span th:text="${stats.season().type.name() == 'CUP'} ? 'group-stage' : (${stats.season().type.name() == 'REGION'} ? 'bracket' : 'regular-season')">regular-season</span> games played
+        · <span th:text="${#numbers.formatDecimal(stats.averagePoints(), 1, 1)}">0.0</span> points per team per game
+    </p>
+    <th:block th:if="${stats.podium() != null}">
+        <section class="bb-podium-wrap">
+            <h2 class="h5">Final standings</h2>
+            <div class="bb-podium">
+                <div class="place first"><div class="medal">🥇</div><div class="rank">1st · Champion</div>
+                    <span th:replace="~{fragments/layout :: teamTag(${stats.teamsById().get(stats.podium().winnerId())})}"></span></div>
+                <div class="place second"><div class="medal">🥈</div><div class="rank">2nd · Runner-up</div>
+                    <span th:replace="~{fragments/layout :: teamTag(${stats.teamsById().get(stats.podium().loserId())})}"></span></div>
+                <div class="place third"><div class="medal">🥉</div><div class="rank">3rd</div>
+                    <th:block th:if="${stats.podium().thirdId() != null}"><span th:replace="~{fragments/layout :: teamTag(${stats.teamsById().get(stats.podium().thirdId())})}"></span></th:block>
+                    <span th:if="${stats.podium().thirdId() == null}" class="text-muted">—</span></div>
+                <div class="place fourth"><div class="medal">4</div><div class="rank">4th</div>
+                    <th:block th:if="${stats.podium().fourthId() != null}"><span th:replace="~{fragments/layout :: teamTag(${stats.teamsById().get(stats.podium().fourthId())})}"></span></th:block>
+                    <span th:if="${stats.podium().fourthId() == null}" class="text-muted">—</span></div>
+            </div>
+        </section>
+    </th:block>
+
+    <h2 class="h5" th:text="${stats.season().type.name() == 'CUP'} ? 'Group stage table' : (${stats.season().type.name() == 'REGION'} ? 'Bracket record' : 'Regular season table')">Regular season table</h2>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>PCT</th><th>PF</th><th>PA</th><th>PPG</th><th>OPPG</th><th>DIFF</th><th>Top 4</th></tr></thead>
+            <tbody>
+            <tr th:each="r, it : ${stats.teams()}">
+                <td th:text="${it.count}">1</td>
+                <td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(r.team().id())})}"></span></td>
+                <td th:text="${r.wins()}">0</td><td th:text="${r.losses()}">0</td>
+                <td th:text="${#numbers.formatDecimal(r.pct(), 1, 3, 'POINT')}">0.000</td>
+                <td th:text="${r.pointsFor()}">0</td><td th:text="${r.pointsAgainst()}">0</td>
+                <td th:text="${#numbers.formatDecimal(r.pointsFor() / (r.games() * 1.0), 1, 1, 'POINT')}">0.0</td>
+                <td th:text="${#numbers.formatDecimal(r.pointsAgainst() / (r.games() * 1.0), 1, 1, 'POINT')}">0.0</td>
+                <td th:text="${r.diff() gt 0 ? '+' + r.diff() : '' + r.diff()}">0</td>
+                <td th:text="${r.league().first() + r.cup().first() gt 0 ? '🥇' : (r.league().second() + r.cup().second() gt 0 ? '🥈' : (r.league().third() + r.cup().third() gt 0 ? '🥉' : (r.league().fourth() + r.cup().fourth() gt 0 ? '4' : '')))}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(stats.teams())}"><td colspan="11" class="text-muted">No games played yet.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-6"><h2 class="h5 mt-3">Best offense (points per game)</h2>
+        <table class="table table-sm align-middle"><thead><tr><th>#</th><th>Team</th><th class="text-end">PPG</th></tr></thead><tbody>
+        <tr th:each="r, it : ${stats.bestOffense}"><td th:text="${it.count}">1</td><td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(r.team().id())})}"></span></td>
+            <td class="text-end" th:text="${#numbers.formatDecimal(r.pointsFor() / (r.games() * 1.0), 1, 1, 'POINT')}">0</td></tr>
+        <tr th:if="${#lists.isEmpty(stats.bestOffense)}"><td colspan="3" class="text-muted">No games played yet.</td></tr></tbody></table></div>
+        <div class="col-lg-6"><h2 class="h5 mt-3">Best defense (points allowed per game)</h2>
+        <table class="table table-sm align-middle"><thead><tr><th>#</th><th>Team</th><th class="text-end">OPPG</th></tr></thead><tbody>
+        <tr th:each="r, it : ${stats.bestDefense}"><td th:text="${it.count}">1</td><td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(r.team().id())})}"></span></td>
+            <td class="text-end" th:text="${#numbers.formatDecimal(r.pointsAgainst() / (r.games() * 1.0), 1, 1, 'POINT')}">0</td></tr>
+        <tr th:if="${#lists.isEmpty(stats.bestDefense)}"><td colspan="3" class="text-muted">No games played yet.</td></tr></tbody></table></div>
+        <div class="col-lg-6"><h2 class="h5 mt-3">Biggest wins</h2>
+        <table class="table table-sm align-middle"><thead><tr><th>Home</th><th class="text-center">Score</th><th>Away</th><th class="text-end">Margin</th></tr></thead><tbody>
+        <tr th:each="g : ${stats.biggestWins}"><td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(g.homeId())})}"></span></td>
+            <td class="text-center" th:text="${g.homeScore()} + ' – ' + ${g.awayScore()}">0 – 0</td>
+            <td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(g.awayId())})}"></span></td><td class="text-end" th:text="${g.homeScore() gt g.awayScore() ? g.homeScore() - g.awayScore() : g.awayScore() - g.homeScore()}">0</td></tr>
+        <tr th:if="${#lists.isEmpty(stats.biggestWins)}"><td colspan="4" class="text-muted">No games played yet.</td></tr></tbody></table></div>
+        <div class="col-lg-6"><h2 class="h5 mt-3">Highest scoring games</h2>
+        <table class="table table-sm align-middle"><thead><tr><th>Home</th><th class="text-center">Score</th><th>Away</th><th class="text-end">Total</th></tr></thead><tbody>
+        <tr th:each="g : ${stats.highestScoring}"><td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(g.homeId())})}"></span></td>
+            <td class="text-center" th:text="${g.homeScore()} + ' – ' + ${g.awayScore()}">0 – 0</td>
+            <td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(g.awayId())})}"></span></td><td class="text-end" th:text="${g.homeScore() + g.awayScore()}">0</td></tr>
+        <tr th:if="${#lists.isEmpty(stats.highestScoring)}"><td colspan="4" class="text-muted">No games played yet.</td></tr></tbody></table></div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -36,11 +36,13 @@ public final class StandingsCalculator {
         }
     }
 
-    public static final Comparator<Row> ORDER = Comparator
+    /** Wins, point difference, points scored (no name tie-break, so callers can add their own). */
+    public static final Comparator<Row> ORDER_WITHOUT_NAME = Comparator
             .comparingInt(Row::wins).reversed()
             .thenComparing(Comparator.comparingInt(Row::diff).reversed())
-            .thenComparing(Comparator.comparingInt(Row::pointsFor).reversed())
-            .thenComparing(Row::name);
+            .thenComparing(Comparator.comparingInt(Row::pointsFor).reversed());
+
+    public static final Comparator<Row> ORDER = ORDER_WITHOUT_NAME.thenComparing(Row::name);
 
     private StandingsCalculator() {
     }

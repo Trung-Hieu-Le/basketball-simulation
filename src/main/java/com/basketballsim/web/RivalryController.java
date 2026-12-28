@@ -88,7 +88,7 @@ public class RivalryController {
 
     private String formView(Model model, Long id) {
         model.addAttribute("rivalryId", id);
-        model.addAttribute("allTeams", teams.findAllByOrderByNameAsc());
+        model.addAttribute("allTeams", teams.findAllByDeletedAtIsNullOrderByNameAsc());
         return "rivalries/form";
     }
 }

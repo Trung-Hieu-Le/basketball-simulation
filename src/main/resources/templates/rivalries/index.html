@@ -7,7 +7,7 @@
 <main class="container-fluid pp-main my-4 px-3 px-lg-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0">Rivalries</h1>
-        <a class="btn btn-primary" th:href="@{/rivalries/new}">New rivalry</a>
+        <a class="btn btn-primary" th:href="@{/rivalries/new}" data-modal-form>New rivalry</a>
     </div>
     <p class="text-muted">
         Any two teams in the same rivalry play their games with more fouls and turnovers, scaled by intensity (1–10).
@@ -21,15 +21,12 @@
             <td th:text="${r.name}">Name</td>
             <td th:text="${r.intensity}">5</td>
             <td>
-                <span th:each="t, st : ${r.teams}"><span th:text="${t.name}">Team</span><span th:unless="${st.last}">, </span></span>
+                <span class="d-inline-flex flex-wrap gap-1"><th:block th:each="t : ${r.teams}"><span th:replace="~{fragments/layout :: teamTag(${t})}"></span></th:block></span>
             </td>
             <td th:text="${r.description}">—</td>
             <td class="text-end text-nowrap">
-                <a class="btn btn-sm btn-outline-secondary" th:href="@{/rivalries/{id}/edit(id=${r.id})}">Edit</a>
-                <form class="d-inline" method="post" th:action="@{/rivalries/{id}/delete(id=${r.id})}"
-                      onsubmit="return confirm('Delete this rivalry?')">
-                    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
-                </form>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/rivalries/{id}/edit(id=${r.id})}" data-modal-form>Edit</a>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-confirm th:data-action="@{/rivalries/{id}/delete(id=${r.id})}" data-message="Delete this rivalry?">Delete</button>
             </td>
         </tr>
         <tr th:if="${#lists.isEmpty(rivalries)}"><td colspan="5" class="text-muted">No rivalries yet.</td></tr>

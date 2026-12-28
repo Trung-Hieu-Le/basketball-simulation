@@ -7,7 +7,7 @@
 <main class="container-fluid pp-main my-4 px-3 px-lg-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0">Regions</h1>
-        <a class="btn btn-primary" th:href="@{/regions/new}">New region</a>
+        <a class="btn btn-primary" th:href="@{/regions/new}" data-modal-form>New region</a>
     </div>
     <table class="table align-middle">
         <thead><tr><th>Name</th><th>Short</th><th>Description</th><th></th></tr></thead>
@@ -17,11 +17,8 @@
             <td th:text="${r.shortName}">SH</td>
             <td th:text="${r.description}">—</td>
             <td class="text-end text-nowrap">
-                <a class="btn btn-sm btn-outline-secondary" th:href="@{/regions/{id}/edit(id=${r.id})}">Edit</a>
-                <form class="d-inline" method="post" th:action="@{/regions/{id}/delete(id=${r.id})}"
-                      onsubmit="return confirm('Delete this region? Its teams are kept but lose their region.')">
-                    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
-                </form>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/regions/{id}/edit(id=${r.id})}" data-modal-form>Edit</a>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-confirm th:data-action="@{/regions/{id}/delete(id=${r.id})}" data-message="Delete this region? Its teams are kept but lose their region.">Delete</button>
             </td>
         </tr>
         <tr th:if="${#lists.isEmpty(regions)}"><td colspan="4" class="text-muted">No regions yet.</td></tr>

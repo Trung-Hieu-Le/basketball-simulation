@@ -44,22 +44,18 @@ public class MatchController {
             flash.addFlashAttribute("error", "Pick two different teams.");
             return "redirect:/matches/quick";
         }
-        Team home = teams.findById(homeId).orElseThrow(() -> new NotFound("Team " + homeId));
-        Team away = teams.findById(awayId).orElseThrow(() -> new NotFound("Team " + awayId));
+        Team home = teams.findById(homeId).filter(t -> !t.isDeleted()).orElseThrow(() -> new NotFound("Team " + homeId));
+        Team away = teams.findById(awayId).filter(t -> !t.isDeleted()).orElseThrow(() -> new NotFound("Team " + awayId));
 
         MatchService.Played played = matchService.simulate(home, away, refereeId, seed, meta);
-        model.addAttribute("result", played.result());
-        model.addAttribute("meta", meta != null ? meta : SeasonMeta.BALANCED);
-        model.addAttribute("referee", played.referee());
-        model.addAttribute("rivalryIntensity", played.rivalryIntensity());
-        model.addAttribute("home", home);
-        model.addAttribute("away", away);
+        model.addAttribute("detail", new MatchService.Detail(played.result(), played.referee(),
+                played.rivalryIntensity(), home, away, meta != null ? meta : SeasonMeta.BALANCED));
         return "matches/result";
     }
 
     private void fillForm(Model model) {
-        model.addAttribute("teams", teams.findAllByOrderByNameAsc());
-        model.addAttribute("referees", referees.findAllByOrderByNameAsc());
+        model.addAttribute("teams", teams.findAllByDeletedAtIsNullOrderByNameAsc());
+        model.addAttribute("referees", referees.findAllByDeletedAtIsNullOrderByNameAsc());
         model.addAttribute("metas", SeasonMeta.values());
     }
 }

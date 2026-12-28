@@ -4,37 +4,48 @@
 <body>
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <div th:replace="~{fragments/layout :: flash}"></div>
-<main class="pp-main my-4 px-3 px-lg-4" style="max-width: 820px">
-    <h1 class="h3 mb-1">
-        <span th:text="${series.teamA.name}">A</span>
+<main th:attr="data-competition=${series.phase.name() == 'CUP' ? 'cup' : (series.phase.name() == 'REGION' ? 'region' : 'league')}" class="pp-main my-4 px-3 px-lg-4" style="max-width: 900px">
+    <h1 class="h3 mb-1 d-flex flex-wrap align-items-center gap-2">
+        <span th:replace="~{fragments/layout :: teamTag(${series.teamA})}"></span>
         <span class="text-muted">vs</span>
-        <span th:text="${series.teamB.name}">B</span>
+        <span th:replace="~{fragments/layout :: teamTag(${series.teamB})}"></span>
     </h1>
     <p class="text-muted">
-        <span th:text="${series.conference != null ? series.conference.label : 'Finals'}">East</span>
-        · best of <span th:text="${series.bestOf}">7</span>
-        · series <strong th:text="${series.scoreText}">0–0</strong>
-        <span th:if="${series.winner != null}">· winner <strong th:text="${series.winner.name}">Team</strong></span>
+        <span th:text="${series.stage.name() == 'THIRD' ? 'Third place' : (series.stage.name() == 'FINAL' ? 'Finals' : (series.stage.name() == 'SEMI' ? 'Semifinal' : (series.phase.name() == 'REGION' ? regionLabel : series.conference.label)))}">East</span>
+        · <span th:text="${series.bestOf == 1} ? 'single game' : 'best of ' + ${series.bestOf}">best of 7</span>
+        <span th:if="${series.bestOf != 1}">· series <strong th:text="${series.scoreText}">0–0</strong></span>
+        <span th:if="${series.winner != null}">· winner <strong><span th:replace="~{fragments/layout :: teamTag(${series.winner})}"></span></strong></span>
     </p>
     <table class="table table-sm align-middle">
         <thead><tr><th>Game</th><th class="text-end">Home</th><th class="text-center">Score</th><th>Away</th><th></th></tr></thead>
         <tbody>
-        <tr th:each="g : ${games}">
+        <tr th:each="g : ${games}" th:classappend="${detailGameId != null and detailGameId == g.id} ? 'table-active'">
             <td th:text="${g.gameNo}">1</td>
-            <td class="text-end" th:classappend="${g.played and g.homeWin} ? 'fw-bold'" th:text="${g.homeTeam.name}">Home</td>
-            <td class="text-center"
-                th:text="${'' + g.homeScore + ' – ' + g.awayScore + (g.overtimes gt 0 ? ' (OT)' : '')}">0 – 0</td>
-            <td th:classappend="${g.played and !g.homeWin} ? 'fw-bold'" th:text="${g.awayTeam.name}">Away</td>
+            <td class="text-end" th:classappend="${g.played and g.homeWin} ? 'fw-bold'"><span th:replace="~{fragments/layout :: teamTag(${g.homeTeam})}"></span></td>
+            <td class="text-center">
+                <span th:data-preview-url="@{/seasons/{id}/series-games/{gid}/preview(id=${season.id}, gid=${g.id})}"
+                      th:text="${'' + g.homeScore + ' – ' + g.awayScore + (g.overtimes gt 0 ? ' (OT)' : '')}">0 – 0</span>
+            </td>
+            <td th:classappend="${g.played and !g.homeWin} ? 'fw-bold'"><span th:replace="~{fragments/layout :: teamTag(${g.awayTeam})}"></span></td>
             <td class="text-end">
-                <a th:href="@{/seasons/{id}/series-games/{gid}(id=${season.id}, gid=${g.id})}">Details</a>
+                <a th:href="@{/seasons/{id}/series/{sid}(id=${season.id}, sid=${series.id}, game=${g.id})} + '#game-detail'">Details</a>
             </td>
         </tr>
+        <tr th:if="${#lists.isEmpty(games)}"><td colspan="5" class="text-muted">No game played yet.</td></tr>
         </tbody>
     </table>
-    <a class="btn btn-link" th:if="${series.phase.name() != 'CUP'}"
+
+    <section id="game-detail" th:if="${detailGameId != null}">
+        <th:block th:if="${detail != null}"><div th:replace="~{fragments/match-detail :: detail(${detail})}"></div></th:block>
+        <th:block th:if="${detailMissing}"><div th:replace="~{fragments/match-detail :: missing}"></div></th:block>
+    </section>
+
+    <a class="btn btn-link" th:if="${series.phase.name() != 'CUP' and series.phase.name() != 'REGION'}"
        th:href="@{/seasons/{id}/postseason(id=${season.id})}">Back to the postseason</a>
+    <a class="btn btn-link" th:if="${series.phase.name() == 'REGION'}"
+       th:href="@{/seasons/{id}/region(id=${season.id})}">Back to the bracket</a>
     <a class="btn btn-link" th:if="${series.phase.name() == 'CUP'}"
-       th:href="@{/seasons/{id}/cup(id=${season.id})}">Back to the NBA Cup</a>
+       th:href="@{/seasons/{id}/cup(id=${season.id})}">Back to the cup</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

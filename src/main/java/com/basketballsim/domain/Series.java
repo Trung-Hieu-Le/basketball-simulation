@@ -35,10 +35,14 @@ public class Series {
     @Column(nullable = false, length = 10)
     private SeriesPhase phase;
 
-    /** null for the Finals */
+    /** null for the cross-conference stages (semifinals, Finals, third place) */
     @Enumerated(EnumType.STRING)
     @Column(length = 10)
     private Conference conference;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 12)
+    private SeriesStage stage = SeriesStage.CONFERENCE;
 
     @Column(name = "round_no", nullable = false)
     private int roundNo;
@@ -77,10 +81,18 @@ public class Series {
     @JoinColumn(name = "winner_team_id")
     private Team winner;
 
+    /** A series inside a conference, or (conference null) the Finals. */
     public Series(Season season, SeriesPhase phase, Conference conference, int roundNo, int slot, int bestOf) {
+        this(season, phase, conference, conference == null ? SeriesStage.FINAL : SeriesStage.CONFERENCE,
+                roundNo, slot, bestOf);
+    }
+
+    public Series(Season season, SeriesPhase phase, Conference conference, SeriesStage stage,
+                  int roundNo, int slot, int bestOf) {
         this.season = season;
         this.phase = phase;
         this.conference = conference;
+        this.stage = stage;
         this.roundNo = roundNo;
         this.slot = slot;
         this.bestOf = bestOf;

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Final standings: 1st/2nd from the Finals, 3rd/4th from the third-place game. Teams may be null (not decided). -->
+<section th:fragment="podium(first, second, third, fourth)" class="bb-podium-wrap" th:if="${first != null}">
+    <h2 class="h5">Final standings</h2>
+    <div class="bb-podium">
+        <div class="place first"><div class="medal">🥇</div><div class="rank">1st · Champion</div>
+            <span th:replace="~{fragments/layout :: teamTag(${first})}"></span></div>
+        <div class="place second"><div class="medal">🥈</div><div class="rank">2nd · Runner-up</div>
+            <th:block th:if="${second != null}"><span th:replace="~{fragments/layout :: teamTag(${second})}"></span></th:block></div>
+        <div class="place third"><div class="medal">🥉</div><div class="rank">3rd</div>
+            <th:block th:if="${third != null}"><span th:replace="~{fragments/layout :: teamTag(${third})}"></span></th:block><span th:if="${third == null}" class="text-muted">—</span></div>
+        <div class="place fourth"><div class="medal">4</div><div class="rank">4th</div>
+            <th:block th:if="${fourth != null}"><span th:replace="~{fragments/layout :: teamTag(${fourth})}"></span></th:block><span th:if="${fourth == null}" class="text-muted">—</span></div>
+    </div>
+</section>
+</body>
+</html>

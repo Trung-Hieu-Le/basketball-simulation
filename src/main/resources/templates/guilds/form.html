@@ -5,6 +5,7 @@
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <div th:replace="~{fragments/layout :: flash}"></div>
 <main class="pp-main my-4 px-3 px-lg-4" style="max-width: 720px">
+<div id="form-content">
     <h1 class="h3 mb-3" th:text="${guildId == null} ? 'New guild' : 'Edit guild'">Guild</h1>
     <form method="post" th:object="${guild}"
           th:action="${guildId == null} ? @{/guilds} : @{/guilds/{id}(id=${guildId})}">
@@ -26,25 +27,12 @@
         <div class="mb-3">
             <label class="form-label">Member teams</label>
             <div class="form-text mb-2">A team already in another guild is moved here when you tick it.</div>
-            <div class="row">
-                <div class="col-sm-6" th:each="t : ${allTeams}">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" th:id="${'team' + t.id}"
-                               name="teamIds" th:value="${t.id}"
-                               th:checked="${guild.teamIds.contains(t.id)}">
-                        <label class="form-check-label" th:for="${'team' + t.id}">
-                            <span th:text="${t.name}">Team</span>
-                            <small class="text-muted"
-                                   th:if="${t.guild != null and (guildId == null or t.guild.id != guildId)}"
-                                   th:text="'(' + ${t.guild.name} + ')'"></small>
-                        </label>
-                    </div>
-                </div>
-            </div>
+            <div th:replace="~{fragments/layout :: teamPicker(${allTeams}, ${guild.teamIds}, 'Member teams')}"></div>
         </div>
         <button class="btn btn-primary" type="submit">Save</button>
-        <a class="btn btn-link" th:href="@{/guilds}">Cancel</a>
+        <a class="btn btn-link" data-bs-dismiss="modal" th:href="@{/guilds}">Cancel</a>
     </form>
+</div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

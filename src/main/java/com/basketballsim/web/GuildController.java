@@ -35,7 +35,7 @@ public class GuildController {
 
     @GetMapping
     public String index(Model model) {
-        Map<Long, List<Team>> members = teams.findAllByOrderByNameAsc().stream()
+        Map<Long, List<Team>> members = teams.findAllByDeletedAtIsNullOrderByNameAsc().stream()
                 .filter(t -> t.getGuild() != null)
                 .collect(Collectors.groupingBy(t -> t.getGuild().getId()));
         model.addAttribute("guilds", guilds.findAllByOrderByNameAsc());
@@ -68,7 +68,7 @@ public class GuildController {
     @GetMapping("/{id}/edit")
     public String edit(@PathVariable Long id, Model model) {
         Guild guild = guilds.findById(id).orElseThrow(() -> new NotFound("Guild " + id));
-        List<Team> members = teams.findAllByOrderByNameAsc().stream()
+        List<Team> members = teams.findAllByDeletedAtIsNullOrderByNameAsc().stream()
                 .filter(t -> t.getGuild() != null && t.getGuild().getId().equals(id)).toList();
         model.addAttribute("guild", GuildInput.from(guild, members));
         return formView(model, id);
@@ -99,7 +99,7 @@ public class GuildController {
 
     private String formView(Model model, Long id) {
         model.addAttribute("guildId", id);
-        model.addAttribute("allTeams", teams.findAllByOrderByNameAsc());
+        model.addAttribute("allTeams", teams.findAllByDeletedAtIsNullOrderByNameAsc());
         return "guilds/form";
     }
 }

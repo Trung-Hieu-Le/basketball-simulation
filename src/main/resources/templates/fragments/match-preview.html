@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Hover preview of a played game (fetched on hover by static/js/match-preview.js). Model attribute: detail. -->
+<div th:fragment="preview" class="bb-preview-body">
+    <div th:if="${detail == null}" class="text-muted small">Preview unavailable (ratings changed after the game).</div>
+    <th:block th:if="${detail != null}" th:with="r=${detail.result()}, h=${detail.result().homeBox}, a=${detail.result().awayBox}">
+        <div class="bb-pv-head">
+            <span th:replace="~{fragments/layout :: teamTag(${detail.home()})}"></span>
+            <strong class="bb-pv-score"><span th:text="${r.homeScore}">0</span> – <span th:text="${r.awayScore}">0</span></strong>
+            <span th:replace="~{fragments/layout :: teamTag(${detail.away()})}"></span>
+        </div>
+        <table class="table table-sm text-center mb-1 bb-pv-table">
+            <thead><tr><th></th><th th:each="label : ${r.periodLabels}" th:text="${label}">Q1</th></tr></thead>
+            <tbody>
+            <tr><td class="text-start" th:text="${r.homeName}">Home</td><td th:each="p : ${r.homeQuarters}" th:text="${p}">0</td></tr>
+            <tr><td class="text-start" th:text="${r.awayName}">Away</td><td th:each="p : ${r.awayQuarters}" th:text="${p}">0</td></tr>
+            </tbody>
+        </table>
+        <table class="table table-sm text-center mb-1 bb-pv-table">
+            <thead><tr><th></th><th>FG%</th><th>3P%</th><th>REB</th><th>TO</th></tr></thead>
+            <tbody>
+            <tr><td class="text-start" th:text="${r.homeName}">Home</td>
+                <td th:text="${#numbers.formatDecimal(h.fgPct, 1, 1)}">0</td><td th:text="${#numbers.formatDecimal(h.tpPct, 1, 1)}">0</td>
+                <td th:text="${h.rebounds}">0</td><td th:text="${h.turnovers}">0</td></tr>
+            <tr><td class="text-start" th:text="${r.awayName}">Away</td>
+                <td th:text="${#numbers.formatDecimal(a.fgPct, 1, 1)}">0</td><td th:text="${#numbers.formatDecimal(a.tpPct, 1, 1)}">0</td>
+                <td th:text="${a.rebounds}">0</td><td th:text="${a.turnovers}">0</td></tr>
+            </tbody>
+        </table>
+        <div class="small text-muted">
+            Referee: <span th:text="${detail.referee() != null} ? ${detail.referee().name} : 'neutral'">Ref</span>
+            <span th:if="${detail.rivalryIntensity() > 0}"> · Rivalry <span th:text="${detail.rivalryIntensity()}">5</span>/10</span>
+            <span th:if="${r.overtimes > 0}"> · <span th:text="${r.overtimes}">1</span> OT</span>
+        </div>
+    </th:block>
+</div>
+</body>
+</html>

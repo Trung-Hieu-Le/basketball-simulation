@@ -61,7 +61,7 @@ Mọi bí mật đi qua biến môi trường, **không** có mật khẩu trong
 | `DB_PORT` | Cổng MySQL mở ra máy (mặc định 3307) |
 | `APP_PORT` | Cổng web (mặc định 8080) |
 
-Schema do **Flyway** quản lý (`src/main/resources/db/migration`). Lần chạy đầu tự tạo bảng và nạp dữ liệu mẫu hư cấu: 2 region, 12 đội, 3 trọng tài. Hibernate chỉ đọc/ghi dữ liệu, không tự sửa schema (`ddl-auto: none`).
+Schema do **Flyway** quản lý (`src/main/resources/db/migration`). Lần chạy đầu tự tạo bảng và nạp dữ liệu mẫu hư cấu: 6 region, 92 đội, 3 trọng tài (V2 có 12 đội mẫu; V10 thay bằng 92 đội lấy từ football-simulation: cùng tên, màu, kiểu áo, region; 4 đội dùng kiểu áo CARBON của football không có trong shirt.css nên đổi thành SOLID; chỉ số suy ra từ chỉ số bóng đá, thang 35–88). Hibernate chỉ đọc/ghi dữ liệu, không tự sửa schema (`ddl-auto: none`).
 
 ---
 
@@ -101,46 +101,85 @@ lỗi kỹ thuật? -> mất bóng? -> lỗi không ném (bonus hoặc ném biê
 
 Cùng seed và cùng đầu vào cho ra cùng một trận (`SplittableRandom`).
 
-### Regular Season
+### Loại season: League, Cup và Region
 
-Trang `/seasons/{id}`: nút **Generate schedule** (cần ít nhất 1 trọng tài), sau đó **Simulate next round** và **Simulate all**. Trạng thái: `SETUP` → `ACTIVE` (đã có lịch) → `REGULAR_COMPLETE` (mọi trận đã đá); phần sau là Play-In/Playoffs bên dưới.
+Từ migration `V12`, mỗi season có một **loại** (`seasons.type`): **LEAGUE** (mùa thường + Play-In + Playoffs) hoặc **CUP** (vòng bảng + knock-out, không có mùa thường). Hai loại tách riêng giống football: menu **League** (Seasons, All-time Statistics), menu **Cup** (Seasons, All-time Statistics), menu **Statistics** (all-time mọi loại, League và Cup nằm ở hai cột riêng, không cộng gộp). Danh sách season của mỗi loại có nút **Delete All Seasons** (hộp xác nhận, chỉ xóa season thuộc loại đó, giống `POST /seasons/destroy-all` của football). Xóa season **không hoàn ELO**.
 
-- **Lịch:** vòng tròn hai lượt toàn bộ (mỗi cặp đá 2 trận, mỗi đội một sân nhà). N đội cho `2 × (N-1)` vòng, mỗi vòng N/2 trận; lượt về là lượt đi đổi sân. Số trận sân nhà của mỗi đội trong một lượt chênh nhau không quá 1; việc nhiều trận sân nhà liên tiếp không được kiểm soát. Chưa có lịch kiểu NBA (đá nhiều hơn trong Division/Conference).
-- **Trọng tài và seed** được gán ngẫu nhiên lúc sinh lịch (trọng tài độc lập với đội) và lưu vào bảng `games`, nên mỗi trận chạy lại được y hệt.
-- **Chi tiết một trận đã đá** (tỉ số theo hiệp, box score) được **chạy lại** từ seed, trọng tài và meta đã lưu, không lưu thêm. Nếu sau đó bạn sửa chỉ số của đội, kết quả chạy lại sẽ khác tỉ số đã lưu và trang chi tiết bị từ chối kèm thông báo, thay vì hiển thị sai.
-- **Bảng xếp hạng** tính từ các trận đã đá (không lưu), theo Conference > Division. Thứ tự: số thắng, rồi hiệu số điểm, rồi tổng điểm ghi, rồi tên đội.
-- **Đồng thời:** mọi thao tác ghi khóa dòng season (`SELECT ... FOR UPDATE`), nên bấm hai lần hoặc mở hai tab không sinh lịch hai lần hay đá một trận hai lần; yêu cầu đến sau thấy trạng thái mới và bị từ chối. Nút "Simulate next round" gửi kèm số vòng trang đang gợi ý, nên bấm đúp không bỏ qua một vòng. `Simulate all` với 60 đội (3540 trận) chạy trong **một** transaction và giữ khóa season cho đến khi xong; thời gian chưa đo, nếu quá `innodb_lock_wait_timeout` thì request khác báo "season is busy".
-- Không xóa được trọng tài hay đội đã có trong lịch (khóa ngoại `RESTRICT`).
+### Cấu trúc: 4 conference × 3 division, chia theo ELO
 
-### Play-In và Playoffs
+- 4 conference **EAST, WEST, NORTH, SOUTH**, mỗi conference 3 division = **12 nhóm**. Số đội là bội của 12, tối thiểu **24** (2 đội/division), tối đa **84**; dropdown: 24, 36, 48, 60, 72, 84 (không vượt số đội đang hoạt động).
+- Chia nhóm theo **ELO** (không dùng `overall()` cố định): lấy N đội (chọn tay, hoặc N đội ELO cao nhất; hòa ELO thì xét `overall()` rồi tên), xếp ELO giảm dần rồi **snake** qua 12 nhóm theo thứ tự EAST D1–D3, WEST D1–D3, NORTH D1–D3, SOUTH D1–D3. Áp dụng cho cả League và Cup.
+- **ELO** (`teams.elo`, mặc định 1000): `EloRatingService` dùng K = 28 và công thức như football (`K × (kết quả − kỳ vọng)`, không có thưởng cách biệt điểm). Cập nhật **một lần cho mỗi trận đã đá** (mùa thường, Play-In, playoffs, trận hạng 3, cup), cùng transaction với kết quả. ELO **không** đi vào `MatchEngine`, nên replay không đổi. Nút **Reset ELO** ở trang Teams đặt mọi đội (kể cả đã xóa) về 1000 (`POST /teams/reset-elo`).
 
-Khi mọi trận mùa thường đã đá, season ở trạng thái `REGULAR_COMPLETE`; trang **Postseason** (`/seasons/{id}/postseason`) có nút bắt đầu, rồi **Simulate next round** / **Simulate all**. Trạng thái: `REGULAR_COMPLETE` → `PLAY_IN` (nếu có) → `PLAYOFFS` → `COMPLETED` (đã có nhà vô địch).
+### Soft delete đội và trọng tài
 
-Với mỗi Conference có C đội:
+Xóa Team/Referee chỉ đặt `deleted_at` (`V12`). Trang danh sách có checkbox **Show deleted** (`?show_deleted=1`, chỉ hiện bản ghi đã xóa kèm nút **Restore**). Bản ghi đã xóa không xuất hiện ở form tạo season, picker (rivalry, guild), dropdown Quick match/Head-to-head, và không được chọn làm trọng tài khi sinh lịch; vẫn hiện trong dữ liệu lịch sử (kèm nhãn "deleted"). Tên trùng với bản ghi đã xóa thì báo "hãy Restore" (tên là duy nhất). Region chỉ xóa được khi không còn đội nào (tính cả đội đã xóa). Không dùng `@SQLRestriction` (nó lọc cả quan hệ ManyToOne của Game/Series); repository có các hàm `...DeletedAtIsNull` tường minh.
 
-| C | Vào playoffs | Play-In |
-|---|---|---|
-| 3 | 2 đội | không |
-| 6–7 | 4 đội | không |
-| 8–9 | 8 đội | không |
-| ≥ 10 (từ 20 đội) | 8 đội | **có**, hạt giống 7–10 như NBA |
+**Khác prompt (cố ý):** rivalry/guild vẫn tính hiệu ứng cho đội đã xóa khi *chạy lại* trận cũ, vì bỏ qua sẽ làm replay lệch tỉ số đã lưu. Đội đã xóa không còn nằm trong season mới nên không ảnh hưởng trận mới.
 
-- **Hạt giống** theo xếp hạng cả Conference (thắng, hiệu số, tổng điểm ghi, tên), không phải theo Division, và không có thưởng cho đội đầu Division.
-- **Play-In:** 7v8 và 9v10 (một trận, hạt giống cao hơn làm chủ nhà). Thua 7v8 đấu thắng 9v10 để lấy hạt giống 8. Thắng 7v8 là hạt giống 7.
-- **Playoffs:** best-of-7, khung cố định không xếp lại hạt giống (1v8, 4v5, 2v7, 3v6 …), sân nhà 2-2-1-1-1 cho đội hạt giống tốt hơn. Hai nhà vô địch Conference gặp nhau ở **Finals**; sân nhà Finals theo thành tích mùa thường.
-- Mỗi trận trong series cũng có trọng tài và seed lưu sẵn nên xem lại chi tiết bằng cách chạy lại, giống mùa thường. Hằng số (best-of, số đội vào playoffs, hạt giống Play-In) ở đầu `PostseasonPlanner`.
-- Mỗi lần "Simulate next round" đá hết cả vòng; không có mô phỏng từng ngày.
-- Chưa có: loạt đá lại/tie-break chi tiết của NBA Play-In ngoài những gì ở trên, thống kê MVP/cầu thủ.
+### Regular Season (League)
 
-### NBA Cup
+Trang `/seasons/{id}`: nút **Generate schedule** (cần ít nhất 1 trọng tài), sau đó **Simulate next round** và **Simulate all**. Trạng thái: `SETUP` → `ACTIVE` (đã có lịch) → `REGULAR_COMPLETE` (mọi trận đã đá) → Play-In/Playoffs → `COMPLETED`.
 
-Giải phụ chạy **độc lập** với mùa thường (không tính vào bảng xếp hạng mùa thường). Trang `/seasons/{id}/cup`, bắt đầu được khi season đã có lịch (không còn `SETUP`) và có từ **12 đội** (mỗi Division ≥ 2 đội) cùng ít nhất 1 trọng tài. Trạng thái riêng `cup_status`: `NOT_STARTED → GROUP_STAGE → KNOCKOUT → COMPLETED` (migration `V6`).
+- **Lịch: vòng tròn MỘT lượt trong conference.** Mỗi đội gặp mỗi đội cùng conference đúng 1 trận (không phân biệt division) và không gặp conference khác. `n = N/4` đội/conference nên mỗi đội đá `n − 1` trận:
 
-- **Vòng bảng:** mỗi Division là một bảng (6 bảng), vòng tròn **một lượt**, mỗi trận có trọng tài và seed lưu sẵn để xem lại. Xếp hạng cup: thắng, hiệu số, tổng điểm ghi, tên.
-- **Vào knockout:** 3 đội nhất bảng + 1 **wild card** (đội tốt nhất không nhất bảng) mỗi Conference = 4 đội/Conference, hạt giống theo thành tích cup.
-- **Knockout một trận:** tứ kết 1v4, 2v3 trong Conference, bán kết, **chung kết** East vs West; sân nhà chung kết theo thứ hạng cup. Dùng lại bảng `series` với `phase = 'CUP'`, `best_of = 1`.
-- Hằng số (số đội/bảng tối thiểu, số đội vào knockout) ở đầu `CupPlanner`. Mỗi lần "Simulate next round" đá hết một vòng.
-- **Chưa build/chạy thử** (máy phát triển không có Java/Docker); xem `docs/04-test/nba-cup-review.md`.
+  | N | trận/đội | tổng |
+  |---|---|---|
+  | 24 | 5 | 60 |
+  | 36 | 8 | 144 |
+  | 48 | 11 | 264 |
+  | 60 | 14 | 420 |
+  | 72 | 17 | 612 |
+  | 84 | 20 | 840 |
+
+  Mỗi đội ≤ 1 trận/vòng (n lẻ thì mỗi vòng một đội nghỉ), số trận sân nhà chênh nhau ≤ 1. Vòng r của cả 4 conference đá cùng lúc. Division chỉ dùng để chia nhóm và cho Cup.
+- **Trọng tài và seed** gán ngẫu nhiên lúc sinh lịch (độc lập với đội), lưu ở `games`, nên mỗi trận chạy lại được y hệt.
+- **Simulate all** chạy theo lô: mỗi vòng một transaction (và một lần khóa season), thay vì một transaction khổng lồ.
+- **Bảng xếp hạng** tính từ các trận đã đá (không lưu): bảng theo **conference** (đây là thứ tự hạt giống) và bảng theo division (thu gọn). Thứ tự: số thắng, hiệu số điểm, tổng điểm ghi, tên. Khi mùa thường xong, bảng conference tô nền xanh đội vào Playoffs (`--bb-qualified-bg`), xanh vàng nhạt đội vào Play-In (`--bb-playin-bg`), có chú giải và đường `<hr>` nét đứt giữa các tầng (màu là biến CSS ở `basketball.css`).
+- **Đồng thời:** mọi thao tác ghi khóa dòng season (`SELECT ... FOR UPDATE`); nút "Simulate next round" gửi kèm số vòng gợi ý nên bấm đúp không bỏ qua một vòng.
+
+### Play-In và Playoffs (League)
+
+Trang `/seasons/{id}/postseason`. Với mỗi conference có n đội (`n = N/4`):
+
+| n | Vào playoffs | Play-In | Cây trong conference |
+|---|---|---|---|
+| < 12 (N = 24…44) | 4 đội | không | 1v4, 2v3 → chung kết conference |
+| ≥ 12 (N = 48…84) | 8 đội (hạng 1–6 vào thẳng) | **có**, hạng 7–10 kiểu NBA | 1v8, 4v5, 2v7, 3v6 → bán kết → chung kết conference |
+
+- **Play-In (n ≥ 12):** 7v8 (thắng = hạt giống 7), 9v10 (thua bị loại); thua 7v8 gặp thắng 9v10, thắng = hạt giống 8. Trận đơn, hạt giống cao hơn làm chủ nhà.
+- **Giai đoạn cuối chung cho 4 conference:** 4 nhà vô địch conference → bán kết chéo **EAST v WEST** và **NORTH v SOUTH** (cố định, không đổi theo thành tích) → **Finals**; hai đội thua bán kết đá **một trận tranh hạng 3** (trận đơn). Sân nhà các vòng chéo conference theo thành tích mùa thường (vì hạt giống ở hai conference không so sánh được).
+- Series playoffs best-of-7 (hằng số `PLAYOFF_BEST_OF` ở đầu `PostseasonPlanner`), 2-2-1-1-1 cho đội hạt giống tốt hơn.
+- **Top 4** của season: hạng 1 = thắng Finals, hạng 2 = thua Finals, hạng 3 = thắng trận hạng 3, hạng 4 = thua trận hạng 3. `StatisticsCalculator` tính từ Finals và trận hạng 3 (cột `series.stage` = `FINAL`/`THIRD`, không có cột lưu thứ hạng), chỉ khi season `COMPLETED`. Hiện ở khối **Final standings** trên trang season/postseason/cup và đầu trang thống kê của season.
+- Trang postseason chia tầng bằng tiêu đề + `<hr>`: Play-In, rồi sân bóng rổ chứa toàn bộ bracket.
+
+### Cup (loại season CUP)
+
+Season loại CUP không có mùa thường: tạo xong là có thể **Start the cup** (trang `/seasons/{id}/cup`, cần ≥ 24 đội và ít nhất 1 trọng tài). Trạng thái `cup_status`: `NOT_STARTED → GROUP_STAGE → KNOCKOUT → COMPLETED`.
+
+- **Vòng bảng:** 12 bảng theo division, vòng tròn một lượt (N = 24 thì mỗi bảng 1 trận). Xếp hạng cup: thắng, hiệu số, điểm ghi, **ELO**, tên.
+- **Vào knock-out:** mỗi conference đúng **4 đội** = 3 nhất bảng + 1 wild card (đội nhì bảng tốt nhất của conference), hạt giống 1–4 theo thành tích vòng bảng. Bảng vòng bảng tô nền xanh nhất bảng, vàng nhạt wild card.
+- **Knock-out trận đơn:** bán kết conference (1v4, 2v3) → chung kết conference → bán kết chéo EAST–WEST / NORTH–SOUTH → Final + trận hạng 3. Dùng lại bảng `series` với `phase = CUP`, `best_of = 1`.
+- **Logic chung / khác với Playoffs:** bracket, chọn đội thắng, đưa đội thắng/thua sang vòng sau và trận hạng 3 là **một đoạn code** (`PostseasonService.buildBracket/advanceBracket`) và một component giao diện (`court-bracket`). Chỉ khác cách vào bracket: Playoffs lấy theo xếp hạng mùa thường + Play-In + series best-of-7; Cup lấy theo vòng bảng division + trận đơn.
+- Hằng số (đội/bảng tối thiểu, đội/conference) ở đầu `CupPlanner`.
+
+### Bracket sân bóng rổ dùng chung
+
+Component `fragments/court-bracket` nhận `BracketView` (`left` = EAST trên + WEST dưới, `right` = NORTH trên + SOUTH dưới, `semis`, `finale`, `thirdPlace`), dùng cho cả Playoffs và Cup. Bố cục giống "Winner Bracket" của football: cột đối xứng (nửa phải đảo thứ tự cột), **Finals ở giữa trên vòng tròn giữa sân**, trận hạng 3 ngay dưới. Nền sân là SVG + CSS (màu qua biến `--bb-court-*`); trên màn hình hẹp thì cuộn ngang. Thẻ là series (Playoffs) hoặc trận đơn (Cup): hai badge, tỉ số, "Detail →", đội thắng in đậm; rê chuột vào thẻ trận đơn hiện preview. **Đường nối chỉ là các nét ngắn giữa các cột**, chưa có đường nối dọc ghép cặp như football.
+
+### Trang series và chi tiết trận (gộp)
+
+`/seasons/{id}/series/{seriesId}` hiện header series + danh sách trận; bấm **Details** của một trận thì chi tiết hiện ngay dưới trong cùng trang (`?game=`, server-side). Tương tự trận mùa thường (`/seasons/{id}?round=&game=`) và trận vòng bảng cup (`/seasons/{id}/cup?round=&game=`). Các URL cũ (`series-games/{id}`, `games/{id}`, `cup-games/{id}`) chuyển hướng sang trang mới. **Rê chuột vào tỉ số** hiện preview (điểm theo hiệp, FG%/3P%/rebounds/turnovers, trọng tài, rivalry) lấy từ endpoint `.../preview` trả HTML fragment, cache phía client (`static/js/match-preview.js`). Chi tiết trận dùng một fragment chung (`fragments/match-detail`: scoreboard + badge + nhãn Winner, bảng điểm theo hiệp, 8 chỉ số hai đội dạng thanh so sánh trái/phải) cho quick match, mùa thường, series và cup. Chi tiết được **chạy lại** từ seed/trọng tài/meta đã lưu; nếu chỉ số đội, trọng tài hoặc rivalry đổi sau đó thì hiện cảnh báo thay vì hiển thị sai.
+
+### Region (loại season REGION)
+
+- Chọn tay 4 đến 32 đội (hoặc để trống picker: lấy các đội ELO cao nhất). Không có conference, không vòng loại, không regular season.
+- Seed 1 là đội ELO cao nhất lúc tạo season; seed quyết định cặp đấu và sân nhà (seed tốt hơn làm chủ nhà).
+- Số đội không phải lũy thừa của 2 thì có **Play-In** (trận đơn, seed tốt nhất gặp seed kém nhất) để lấy các suất còn lại; sau đó bracket **double elimination** gồm **Winner bracket** và **Lower bracket** (port từ football, `RegionBracketPlanner`).
+- Thua ở Winner bracket thì rơi xuống Lower bracket; thua ở Lower là hết. Người thắng Winner Final chờ ở Grand Final, gặp người thắng Lower Final (một trận, không có trận reset).
+- Top 4: nhất/nhì từ Grand Final, hạng 3 là đội thua Lower Final, hạng 4 là đội thua trận tranh hạng 4. Mọi trận là trận đơn trong bảng `series` (phase REGION, stage PLAYIN/WINNER/LOWER/FOURTH/LFINAL/GRAND) nên trang series, preview và chi tiết trận dùng chung.
+- "Simulate next round" chơi mọi trận đã đủ hai đội rồi chuyển đội thắng/thua đi tiếp. Migration `V13` thêm `season_teams.seed`.
+- Thống kê: có trang all-time riêng `/statistics?type=REGION` (Top 4 từng season, bảng huy chương, bảng đội) và thống kê từng season. Region không bị cộng gộp vào League/Cup.
 
 ### Guild
 
@@ -169,7 +208,7 @@ Hai đội trung bình (mọi chỉ số 50), không trọng tài, meta `BALANCE
 
 ### Áo đấu (badge)
 
-Đội có 3 màu (`color_1`, `color_2`, `color_3` = màu chữ) và **kiểu áo** `shirt_type`; trọng tài cũng có đủ 3 màu và kiểu áo. 27 kiểu (enum `ShirtType`) giống hệt football (`SOLID`, `STRIPES_VERTICAL`, `SASH`, `WAVE`...), CSS là `static/css/shirt.css` **copy nguyên từ football-simulation, không sửa**. Badge hiện ở danh sách đội (tên viết tắt), danh sách trọng tài và các bảng chia Conference/Division của season; các trang khác (cup, playoffs, thống kê) vẫn hiện tên thường. Migration `V9` thêm cột (đội mặc định `GRADIENT`, trọng tài `SOLID`) và gán kiểu áo cho 12 đội mẫu.
+Đội có 3 màu (`color_1`, `color_2`, `color_3` = màu chữ) và **kiểu áo** `shirt_type`; trọng tài cũng có đủ 3 màu và kiểu áo. 27 kiểu (enum `ShirtType`) giống hệt football (`SOLID`, `STRIPES_VERTICAL`, `SASH`, `WAVE`...), CSS là `static/css/shirt.css` **copy nguyên từ football-simulation, không sửa**. Badge hiện ở danh sách đội (tên viết tắt), danh sách trọng tài và các bảng chia Conference/Division của season; mọi nơi hiện tên đội (bảng xếp hạng, lịch, cup, playoffs, series, chi tiết/kết quả trận, thống kê, form tạo season) đều có badge, trừ ô chọn đội dạng dropdown của Quick match. Migration `V9` thêm cột (đội mặc định `GRADIENT`, trọng tài `SOLID`) và gán kiểu áo cho 12 đội mẫu.
 
 ### Rivalry (derby)
 
@@ -186,13 +225,12 @@ Lưu ý: rivalry được tra ở thời điểm đá **và** lúc xem lại chi
 
 ### Thống kê
 
-Trang `/statistics` (đọc toàn bộ kết quả của mọi season, không lưu bảng thống kê riêng nên không thể lệch kết quả):
-- **Nhà vô địch theo season:** đội vô địch và á quân của Finals, đội vô địch NBA Cup.
-- **Bảng all-time theo đội:** số season đã đá, thắng/thua, điểm ghi/thủng, số lần vô địch, thua Finals, vô địch Cup (chỉ tính các trận mùa thường).
-- **Theo guild:** cộng dồn thành tích của các đội đang thuộc guild (theo thành viên hiện tại, không theo lịch sử).
-- `/statistics/head-to-head`: chọn hai đội, xem thắng/thua và điểm ở mùa thường, Play-In + playoffs, NBA Cup.
+Đọc toàn bộ kết quả (không lưu bảng thống kê riêng nên không thể lệch kết quả):
+- `/statistics` (mọi loại), `/statistics?type=LEAGUE`, `/statistics?type=CUP`: bảng **Top 4 theo season** (🥇🥈🥉 và hạng 4), bảng đếm số lần hạng 1/2/3/4 ("Most decorated", League và Cup tách riêng), bảng all-time theo đội (thắng/thua, điểm, ELO hiện tại, Top 4 của League và của Cup ở hai cột riêng; mùa thường tính trận mùa thường, Cup tính trận vòng bảng), theo guild (cộng dồn thành viên hiện tại).
+- `/statistics/seasons/{id}`: thống kê riêng của một season (bảng, PPG/OPPG, công/thủ tốt nhất, thắng cách biệt lớn nhất, trận nhiều điểm nhất, Final standings).
+- `/statistics/head-to-head`: thắng/thua và điểm ở mùa thường, Play-In + playoffs, cup.
 
-Chưa có: thống kê theo cầu thủ (không có cầu thủ), thống kê theo trọng tài, biểu đồ.
+Chưa có: thống kê theo cầu thủ (không có cầu thủ), theo trọng tài, biểu đồ.
 
 ### Season meta
 
@@ -213,6 +251,12 @@ Toàn bộ hệ số nằm trong bảng `TABLE` ở đầu `engine/MetaModifiers
 
 ---
 
+### Form dạng modal, picker, màu áo
+Thêm/sửa của Teams, Referees, Regions, Rivalries, Guilds mở trong **modal** (`static/js/modal-form.js`): lỗi validate hiện lại trong modal, thành công thì danh sách được thay tại chỗ kèm thông báo; xóa hỏi xác nhận trong modal. Các trang `/x/new`, `/x/{id}/edit` vẫn là trang đầy đủ (dùng khi tắt JavaScript). Form Rivalry và Guild chọn đội bằng picker có badge (tìm kiếm, pill region, sắp xếp OVR; `static/js/picker.js`). Màu áo chọn bằng `<input type="color">`. Đội **không còn short name** (migration V11): badge hiện tên đội, badge trọng tài hiện tên trọng tài, giống football. Region và Guild vẫn có short name.
+
+### Tạo season và menu
+Form `/seasons/new?type=LEAGUE|CUP`: số đội (24…84), meta (mặc định Random), bộ chọn đội (tìm kiếm, lọc region, sắp xếp theo **ELO**, nút **Top by ELO**). Không chọn đội nào thì lấy N đội ELO cao nhất; chọn tay thì phải đúng N đội, không có đội đã xóa. Menu: **League** (Seasons, All-time Statistics), **Cup** (Seasons, All-time Statistics), **Statistics** (mọi loại, Head to head), Guilds, Quick match, Teams, Settings. Quick match chỉ giả lập để thử, **không lưu database**.
+
 ## 4. Cấu trúc dự án
 
 ```
@@ -231,7 +275,7 @@ basketball-simulation/
     │   ├── service/         # MatchService, SeasonService, RegularSeasonService, ScheduleGenerator, StandingsCalculator
     │   └── web/             # Controller + form (Thymeleaf)
     ├── main/resources/
-    │   ├── db/migration/    # V1 schema, V2 dữ liệu mẫu hư cấu, V3 season meta, V4 lịch thi đấu (games), V5 postseason (series), V6 NBA Cup (cup_games), V7 guilds, V8 rivalries, V9 shirts
+    │   ├── db/migration/    # V1 schema, V2 dữ liệu mẫu hư cấu, V3 season meta, V4 lịch thi đấu (games), V5 postseason (series), V6 NBA Cup (cup_games), V7 guilds, V8 rivalries, V9 shirts, V10 đội của football, V11 bỏ short_name của đội, V12 loại season + ELO + soft delete + 4 conference (xóa dữ liệu season cũ)
     │   ├── static/css/      # theme PitchPulse copy từ football-simulation + basketball.css (màu nhấn cam)
     │   └── templates/       # Thymeleaf (fragments/layout.html: head, nav, flash, footer)
     └── test/java/           # MatchEngineTest, SeasonMetaTest, SeasonServiceTest, ScheduleGeneratorTest, StandingsCalculatorTest, GameTest
@@ -244,9 +288,11 @@ basketball-simulation/
 | `/` | Tổng quan |
 | `/teams`, `/regions`, `/referees` | Danh sách, thêm, sửa, xóa |
 | `/matches/quick` | Chọn 2 đội, trọng tài (hoặc ngẫu nhiên), meta, seed tùy chọn rồi mô phỏng một trận: tỉ số theo hiệp, FG, 3P, FT, bật bảng, mất bóng, lỗi |
-| `/seasons`, `/seasons/new` | Tạo season với số đội chia hết cho 6, xem cách chia Conference và Division |
+| `/seasons?type=`, `/seasons/new?type=` | Danh sách / tạo season League hoặc Cup (số đội 24…84, bội của 12), Delete All Seasons |
+| `/seasons/{id}`, `/postseason`, `/cup`, `/series/{id}` | Trang season, postseason, cup, series (kèm `?game=`) |
+| `/statistics`, `/statistics/seasons/{id}` | Thống kê all-time và theo season |
 
-Xóa một đội đang nằm trong season sẽ bị từ chối. Xóa region thì các đội của nó vẫn còn, chỉ mất region.
+Xóa đội/trọng tài là **xóa mềm** (khôi phục bằng Show deleted → Restore). Region chỉ xóa được khi không còn đội nào.
 
 ---
 
@@ -254,11 +300,12 @@ Xóa một đội đang nằm trong season sẽ bị từ chối. Xóa region th
 
 1. ✅ **Khung dự án**: Docker, MySQL, Flyway, CRUD, engine một trận, tạo season.
 2. ✅ **Hiệu chỉnh engine** (xem mục "Hiệu chỉnh engine").
-3. ✅ **Regular Season** (xem mục "Regular Season" bên dưới).
+3. ✅ **Regular Season** (xem mục "Regular Season (League)").
 4. ✅ **Play-In và Playoffs** (xem mục trên).
 5. ✅ **NBA Cup** (vòng bảng + loại trực tiếp; xem mục "NBA Cup").
 6. ✅ **Guild** (nhóm đội) và **thống kê all-time / đối đầu** (xem hai mục trên).
 7. ✅ **Rivalry** (tương đương derby; xem mục "Rivalry").
+8. ✅ **Loại season League/Cup, 4 conference × 3 division chia theo ELO, soft delete, Reset ELO, Top 4, bracket sân bóng rổ dùng chung** (migration V12). **Chưa build/chạy** (không có Java/Docker); xem `docs/04-test/season-types-review.md`.
 
 ---
 
@@ -300,10 +347,12 @@ Render chạy app (Docker), TiDB Cloud là MySQL từ xa. **Chưa thử thật**
 
 ### Nạp DB bằng file SQL (TiDB)
 
-`database/basketball-simulation-tidb.sql` là schema V1–V9 gộp một file kèm dữ liệu mẫu, dùng khi muốn import tay vào TiDB (`mysql --comments -u <user> -h <host> -P 4000 -p <db> < database/basketball-simulation-tidb.sql`). Khi dùng file này phải chạy app với `SPRING_FLYWAY_ENABLED=false`, nếu không Flyway sẽ chạy lại V1 trên bảng đã có. Hoặc bỏ qua file này và để Flyway tự tạo schema trên DB trống. Chưa thử trên TiDB thật.
+`database/basketball-simulation-tidb.sql` là schema V1–V11 gộp một file kèm dữ liệu mẫu, dùng khi muốn import tay vào TiDB (`mysql --comments -u <user> -h <host> -P 4000 -p <db> < database/basketball-simulation-tidb.sql`). Khi dùng file này phải chạy app với `SPRING_FLYWAY_ENABLED=false`, nếu không Flyway sẽ chạy lại V1 trên bảng đã có. Hoặc bỏ qua file này và để Flyway tự tạo schema trên DB trống. Chưa thử trên TiDB thật.
 
 ## 7. Lưu ý
 
 - Khung này **chưa được build thử** trong môi trường đã viết nó (máy không có Java hay Docker). Lần chạy đầu có thể lộ lỗi biên dịch hoặc lỗi cấu hình nhỏ; gửi log của `docker compose up --build` để sửa.
 - Các ngưỡng trong test engine (điểm/đội 95–130, lỗi/đội 14–26, ...) là ước lượng, chưa đối chiếu với kết quả chạy thật.
 - Dữ liệu mẫu hoàn toàn hư cấu, không dùng tên đội NBA thật.
+- **V12 xóa toàn bộ dữ liệu season cũ** (seasons, games, series, cup_games) vì cấu trúc đổi từ 2 sang 4 conference; Flyway sẽ báo sai checksum nếu một bản V10/V11 nháp trước đó đã được áp dụng với nội dung khác. Nếu gặp, `flyway repair` hoặc dựng lại DB (`docker compose down -v`).
+- `database/basketball-simulation-tidb.sql` đã cập nhật cột V12 (`type`, `elo`, `deleted_at`, `stage`) nhưng chưa thử trên TiDB thật.

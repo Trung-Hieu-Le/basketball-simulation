@@ -7,7 +7,7 @@
 <main class="container-fluid pp-main my-4 px-3 px-lg-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0">Guilds</h1>
-        <a class="btn btn-primary" th:href="@{/guilds/new}">New guild</a>
+        <a class="btn btn-primary" th:href="@{/guilds/new}" data-modal-form>New guild</a>
     </div>
     <p class="text-muted">A guild is just a group of teams. A team can be in one guild; guilds do not play each other.</p>
     <table class="table align-middle">
@@ -18,15 +18,12 @@
             <td th:text="${g.shortName}">SH</td>
             <td>
                 <span th:if="${members.get(g.id) == null}" class="text-muted">none</span>
-                <span th:each="t, st : ${members.get(g.id)}"><span th:text="${t.name}">Team</span><span th:unless="${st.last}">, </span></span>
+                <span class="d-inline-flex flex-wrap gap-1"><th:block th:each="t : ${members.get(g.id)}"><span th:replace="~{fragments/layout :: teamTag(${t})}"></span></th:block></span>
             </td>
             <td th:text="${g.description}">—</td>
             <td class="text-end text-nowrap">
-                <a class="btn btn-sm btn-outline-secondary" th:href="@{/guilds/{id}/edit(id=${g.id})}">Edit</a>
-                <form class="d-inline" method="post" th:action="@{/guilds/{id}/delete(id=${g.id})}"
-                      onsubmit="return confirm('Delete this guild? Its teams are kept but leave the guild.')">
-                    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
-                </form>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/guilds/{id}/edit(id=${g.id})}" data-modal-form>Edit</a>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-confirm th:data-action="@{/guilds/{id}/delete(id=${g.id})}" data-message="Delete this guild? Its teams are kept but leave the guild.">Delete</button>
             </td>
         </tr>
         <tr th:if="${#lists.isEmpty(guilds)}"><td colspan="5" class="text-muted">No guilds yet.</td></tr>

@@ -4,19 +4,28 @@
 <body>
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <div th:replace="~{fragments/layout :: flash}"></div>
-<main class="pp-main my-4 px-3 px-lg-4" style="max-width: 640px">
-    <h1 class="h3 mb-3">New season</h1>
-    <p class="text-muted">
-        League structure: 2 conferences × 3 divisions, so the number of teams must be a multiple of
-        <strong th:text="${groups}">6</strong>. The strongest teams (by overall rating) are picked and dealt into
-        the six divisions in snake order so they stay balanced.
-        <span th:text="${available}">0</span> team(s) available.
+<main th:attr="data-competition=${type.slug}" class="pp-main my-4 px-3 px-lg-4" style="max-width: 1100px">
+    <h1 class="h3 mb-3">New <span th:text="${type.label.toLowerCase()}">league</span> season</h1>
+    <p class="text-muted" th:if="${type.name() == 'REGION'}">
+        A region season has no conferences: pick 4 to 32 teams (or leave the picker empty for the highest-ELO teams).
+        Seeds follow ELO. If the number is not a power of two, the lowest seeds play a single-game Play-In first; then a
+        double-elimination bracket (Winner bracket + Lower bracket) decides the Top 4.
+        <span th:text="${available}">0</span> active team(s) available.
+    </p>
+    <p class="text-muted" th:if="${type.name() != 'REGION'}">
+        Structure: 4 conferences (East, West, North, South) × 3 divisions = <strong th:text="${groups}">12</strong> groups,
+        so the number of teams is a multiple of 12 (24 to 84). The teams are ordered by <strong>ELO</strong> and dealt
+        into the twelve divisions in snake order so every group stays balanced.
+        <span th:text="${available}">0</span> active team(s) available.
     </p>
     <form method="post" th:action="@{/seasons}">
+        <input type="hidden" name="type" th:value="${type.name()}">
         <div class="mb-3">
             <label class="form-label" for="teamCount">Number of teams</label>
-            <select class="form-select" id="teamCount" name="teamCount" required>
-                <option th:each="c, it : ${teamCounts}" th:value="${c}" th:text="${c + ' teams (2 conferences × 3 divisions)'}"
+            <input class="form-control" type="number" id="teamCount" name="teamCount" required th:if="${type.name() == 'REGION'}"
+                   th:min="${regionMin}" th:max="${regionMax}" th:value="${regionMax lt 8 ? regionMax : 8}">
+            <select class="form-select" id="teamCount" name="teamCount" required th:unless="${type.name() == 'REGION'}">
+                <option th:each="c, it : ${teamCounts}" th:value="${c}" th:text="${c + ' teams (' + (c / 4) + ' per conference)'}"
                         th:selected="${it.last}">12 teams</option>
             </select>
         </div>
@@ -24,18 +33,103 @@
             <label class="form-label" for="meta">Season meta</label>
             <select class="form-select" id="meta" name="meta">
                 <option value="">Random</option>
-                <option th:each="m : ${metas}" th:value="${m.name()}" th:text="${m.displayName}"
-                        th:selected="${m.name() == 'BALANCED'}">Balanced</option>
+                <option th:each="m : ${metas}" th:value="${m.name()}" th:text="${m.displayName}">Balanced</option>
             </select>
             <div class="form-text">The style of play favoured all season; it nudges every match the same way for both teams.</div>
             <ul class="small text-muted mt-2 mb-0">
                 <li th:each="m : ${metas}"><strong th:text="${m.displayName}">Balanced</strong>: <span th:text="${m.description}">...</span></li>
             </ul>
         </div>
-        <button class="btn btn-primary" type="submit" th:disabled="${#lists.isEmpty(teamCounts)}">Create season</button>
-        <a class="btn btn-link" th:href="@{/seasons}">Cancel</a>
+        <div class="mb-3" id="picker" th:data-teams="${#lists.size(allTeams)}">
+            <label class="form-label">Teams <span class="text-muted fw-normal">(optional: leave empty to take the highest-ELO teams for the number above)</span></label>
+            <div class="pp-dock mb-2">
+                <div class="pp-dock-head"><span>Selected</span><span class="pp-mono-pill" id="pick-count">0 / 0</span></div>
+                <div class="pp-progress"><span id="pick-bar"></span></div>
+                <div class="pp-dock-foot">
+                    <span id="pick-hint"></span>
+                    <span><button type="button" class="pp-sort-btn" id="pick-top">Top by ELO</button>
+                          <button type="button" class="pp-clear" id="pick-clear">Clear</button></span>
+                </div>
+            </div>
+            <div class="pp-filter-row">
+                <input type="search" class="form-control form-control-sm" id="pick-search" placeholder="Search teams or regions…" autocomplete="off">
+                <button type="button" class="pp-sort-btn" id="pick-sort">ELO ↓</button>
+            </div>
+            <div class="pp-pills" role="group" aria-label="Filter by region">
+                <button type="button" class="pp-pill active" data-region="all">All</button>
+                <button type="button" class="pp-pill" th:each="r : ${regionList}" th:data-region="${r.id}" th:text="${r.shortName}" th:title="${r.name}">NCO</button>
+            </div>
+            <div class="pp-team-grid pp-tall" id="team-selection-list">
+                <label class="pp-team-card" th:each="t : ${allTeams}" th:for="${'pick-' + t.id}"
+                       th:data-name="${#strings.toLowerCase(t.name + ' ' + (t.region != null ? t.region.name + ' ' + t.region.shortName : ''))}"
+                       th:data-region="${t.region != null} ? ${t.region.id} : 'none'"
+                       th:data-rating="${t.elo}">
+                    <input type="checkbox" name="teamIds" th:value="${t.id}" th:id="${'pick-' + t.id}">
+                    <span><span th:replace="~{fragments/layout :: badge(${t.name}, ${t.color1}, ${t.color2}, ${t.color3}, ${t.shirtType})}"></span></span>
+                    <span class="pp-meta"><span th:text="${t.region != null} ? ${t.region.shortName} : '—'">NCO</span> · ELO <span th:text="${t.elo}">1000</span></span>
+                    <span class="pp-tick" aria-hidden="true"></span>
+                </label>
+            </div>
+        </div>
+        <button class="btn btn-primary" type="submit" th:disabled="${type.name() != 'REGION' and #lists.isEmpty(teamCounts)}">Create season</button>
+        <a class="btn btn-link" th:href="@{/seasons(type=${type.name()})}">Cancel</a>
     </form>
 </main>
+<script>
+(function () {
+    const grid = document.getElementById('team-selection-list');
+    const cards = Array.from(grid.querySelectorAll('.pp-team-card'));
+    const select = document.getElementById('teamCount');
+    const count = document.getElementById('pick-count'), bar = document.getElementById('pick-bar'), hint = document.getElementById('pick-hint');
+    let region = 'all', query = '', desc = true;
+    const box = c => c.querySelector('input');
+    const rating = c => parseFloat(c.dataset.rating);
+    const target = () => parseInt(select.value || '0', 10);
+    const visible = () => cards.filter(c => !c.classList.contains('d-none'));
+
+    function refresh() {
+        const n = cards.filter(c => box(c).checked).length, t = target();
+        count.textContent = n + ' / ' + t;
+        count.className = 'pp-mono-pill ' + (n === 0 || n === t ? 'ok' : 'warn');
+        bar.style.width = t ? Math.min(100, n * 100 / t) + '%' : '0';
+        hint.textContent = n === 0 ? 'Nothing picked: the ' + t + ' highest-ELO teams will be used.'
+            : n === t ? 'Ready.' : 'Pick exactly ' + t + ' teams (or clear the selection).';
+    }
+    function filter() {
+        cards.forEach(function (c) {
+            const ok = (region === 'all' || c.dataset.region === region) && (!query || c.dataset.name.indexOf(query) >= 0);
+            c.classList.toggle('d-none', !ok);
+        });
+    }
+    function order() {
+        cards.slice().sort((a, b) => desc ? rating(b) - rating(a) : rating(a) - rating(b)).forEach(c => grid.appendChild(c));
+    }
+    document.querySelectorAll('.pp-pill').forEach(function (p) {
+        p.addEventListener('click', function () {
+            document.querySelectorAll('.pp-pill').forEach(x => x.classList.remove('active'));
+            p.classList.add('active'); region = p.dataset.region; filter();
+        });
+    });
+    document.getElementById('pick-search').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); filter(); });
+    document.getElementById('pick-sort').addEventListener('click', function () {
+        desc = !desc; this.textContent = desc ? 'ELO ↓' : 'ELO ↑'; order();
+    });
+    document.getElementById('pick-clear').addEventListener('click', () => { cards.forEach(c => box(c).checked = false); refresh(); });
+    /* Top N of the teams currently shown (so a region pill + Top picks the best teams of that region) */
+    document.getElementById('pick-top').addEventListener('click', function () {
+        cards.forEach(c => box(c).checked = false);
+        visible().sort((a, b) => rating(b) - rating(a)).slice(0, target()).forEach(c => box(c).checked = true);
+        refresh();
+    });
+    grid.addEventListener('change', refresh);
+    select.addEventListener('change', refresh);
+    document.querySelector('form').addEventListener('submit', function (e) {
+        const n = cards.filter(c => box(c).checked).length;
+        if (n !== 0 && n !== target()) { e.preventDefault(); alert('Pick exactly ' + target() + ' teams, or clear the selection.'); }
+    });
+    order(); refresh();
+})();
+</script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

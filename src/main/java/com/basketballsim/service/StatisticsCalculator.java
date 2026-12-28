@@ -1,5 +1,6 @@
 package com.basketballsim.service;
 
+import com.basketballsim.domain.SeasonType;
 import com.basketballsim.repo.ScoreLine;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -10,7 +11,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 
 /** Pure statistics maths over already-loaded results (no database), so it can be unit tested by hand. */
 public final class StatisticsCalculator {
@@ -18,13 +18,44 @@ public final class StatisticsCalculator {
     public record TeamInfo(long id, String name, Long guildId, String guildName) {
     }
 
-    /** The decided final of a season: Finals of the playoffs, or the final of the NBA Cup. */
-    public record FinalResult(long seasonId, int seasonNumber, String seasonName, long winnerId, long loserId) {
+    /**
+     * The decided result of a season: Finals (winner = 1st, loser = 2nd) and, when it was played, the third-place game
+     * (winner = 3rd, loser = 4th). thirdId/fourthId are null while the third-place game is still open.
+     */
+    public record FinalResult(long seasonId, int seasonNumber, String seasonName, long winnerId, long loserId,
+                              Long thirdId, Long fourthId) {
+
+        public FinalResult(long seasonId, int seasonNumber, String seasonName, long winnerId, long loserId) {
+            this(seasonId, seasonNumber, seasonName, winnerId, loserId, null, null);
+        }
     }
 
-    /** All-time record of a team: regular-season games only, plus titles. */
+    /** How often a team finished 1st, 2nd, 3rd and 4th. */
+    public record Medals(int first, int second, int third, int fourth) {
+
+        public static final Medals NONE = new Medals(0, 0, 0, 0);
+
+        public int total() {
+            return first + second + third + fourth;
+        }
+    }
+
+    /** All-time record of a team: games of the chosen type(s), plus Top-4 finishes in League and Cup seasons. */
     public record TeamTotals(TeamInfo team, int seasons, int wins, int losses, int pointsFor, int pointsAgainst,
-                             int titles, int finalsLost, int cupTitles) {
+                             Medals league, Medals cup) {
+
+        /** League titles (1st place of a league season). */
+        public int titles() {
+            return league.first();
+        }
+
+        public int finalsLost() {
+            return league.second();
+        }
+
+        public int cupTitles() {
+            return cup.first();
+        }
 
         public int games() {
             return wins + losses;
@@ -50,8 +81,9 @@ public final class StatisticsCalculator {
         }
     }
 
-    public record Champion(long seasonId, int seasonNumber, String seasonName,
-                           String champion, String runnerUp, String cupChampion) {
+    /** The Top 4 of one finished season (names; null = not decided). */
+    public record Champion(long seasonId, int seasonNumber, String seasonName, SeasonType type,
+                           String first, String second, String third, String fourth) {
     }
 
     /** Games between two teams, from team A's point of view. */
@@ -72,10 +104,10 @@ public final class StatisticsCalculator {
     /** One row per team, best first: titles, wins, point difference, name. Teams with no games get zeros. */
     public static List<TeamTotals> allTime(Collection<TeamInfo> teams, Collection<ScoreLine> regular,
                                            Collection<FinalResult> playoffFinals, Collection<FinalResult> cupFinals) {
-        Map<Long, int[]> t = new LinkedHashMap<>(); // wins, losses, pf, pa, titles, finalsLost, cupTitles
+        Map<Long, int[]> t = new LinkedHashMap<>(); // wins, losses, pf, pa, league 1st-4th (4..7), cup 1st-4th (8..11)
         Map<Long, Set<Long>> seasons = new HashMap<>();
         for (TeamInfo team : teams) {
-            t.put(team.id(), new int[7]);
+            t.put(team.id(), new int[12]);
             seasons.put(team.id(), new HashSet<>());
         }
         for (ScoreLine g : regular) {
@@ -94,23 +126,47 @@ public final class StatisticsCalculator {
             seasons.get(g.homeId()).add(g.seasonId());
             seasons.get(g.awayId()).add(g.seasonId());
         }
-        for (FinalResult f : playoffFinals) {
-            bump(t, f.winnerId(), 4);
-            bump(t, f.loserId(), 5);
-        }
-        for (FinalResult f : cupFinals) {
-            bump(t, f.winnerId(), 6);
-        }
+        medals(t, playoffFinals, 4);
+        medals(t, cupFinals, 8);
         List<TeamTotals> rows = new ArrayList<>();
         for (TeamInfo team : teams) {
             int[] s = t.get(team.id());
-            rows.add(new TeamTotals(team, seasons.get(team.id()).size(), s[0], s[1], s[2], s[3], s[4], s[5], s[6]));
+            rows.add(new TeamTotals(team, seasons.get(team.id()).size(), s[0], s[1], s[2], s[3],
+                    new Medals(s[4], s[5], s[6], s[7]), new Medals(s[8], s[9], s[10], s[11])));
         }
         rows.sort(Comparator.comparingInt(TeamTotals::titles).reversed()
                 .thenComparing(Comparator.comparingInt(TeamTotals::wins).reversed())
                 .thenComparing(Comparator.comparingInt(TeamTotals::diff).reversed())
                 .thenComparing(r -> r.team().name()));
         return rows;
+    }
+
+    /**
+     * "Most decorated": teams with at least one Top-4 finish in League (or Cup) seasons, most 1sts first, then 2nds,
+     * 3rds, 4ths, then name. League and Cup are never summed together.
+     */
+    public static List<TeamTotals> medalBoard(Collection<TeamTotals> totals, boolean league) {
+        java.util.function.Function<TeamTotals, Medals> pick = t -> league ? t.league() : t.cup();
+        return totals.stream().filter(t -> pick.apply(t).total() > 0)
+                .sorted(Comparator.comparingInt((TeamTotals t) -> pick.apply(t).first()).reversed()
+                        .thenComparing(Comparator.comparingInt((TeamTotals t) -> pick.apply(t).second()).reversed())
+                        .thenComparing(Comparator.comparingInt((TeamTotals t) -> pick.apply(t).third()).reversed())
+                        .thenComparing(Comparator.comparingInt((TeamTotals t) -> pick.apply(t).fourth()).reversed())
+                        .thenComparing(t -> t.team().name()))
+                .toList();
+    }
+
+    private static void medals(Map<Long, int[]> t, Collection<FinalResult> results, int offset) {
+        for (FinalResult f : results) {
+            bump(t, f.winnerId(), offset);
+            bump(t, f.loserId(), offset + 1);
+            if (f.thirdId() != null) {
+                bump(t, f.thirdId(), offset + 2);
+            }
+            if (f.fourthId() != null) {
+                bump(t, f.fourthId(), offset + 3);
+            }
+        }
     }
 
     /** Sums the member teams of each guild (current membership). Guilds without teams appear with zeros. */
@@ -142,33 +198,30 @@ public final class StatisticsCalculator {
         return rows;
     }
 
-    /** One row per season that has a decided Finals or Cup final, newest season first. */
+    /** One row per season with a decided Finals (or Cup final), newest season first, with its Top 4. */
     public static List<Champion> champions(Collection<FinalResult> playoffFinals, Collection<FinalResult> cupFinals,
                                            Map<Long, String> teamNames) {
-        record Info(int number, String name) {
-        }
-        Map<Long, Info> seasons = new TreeMap<>();
-        Map<Long, FinalResult> finals = new HashMap<>();
-        Map<Long, FinalResult> cups = new HashMap<>();
+        return champions(playoffFinals, cupFinals, SeasonType.CUP, teamNames);
+    }
+
+    /** @param cupType the type the second list belongs to (CUP, or REGION for the region statistics page) */
+    public static List<Champion> champions(Collection<FinalResult> playoffFinals, Collection<FinalResult> cupFinals,
+                                           SeasonType cupType, Map<Long, String> teamNames) {
+        List<Champion> rows = new ArrayList<>();
         for (FinalResult f : playoffFinals) {
-            seasons.put(f.seasonId(), new Info(f.seasonNumber(), f.seasonName()));
-            finals.put(f.seasonId(), f);
+            rows.add(champion(f, SeasonType.LEAGUE, teamNames));
         }
         for (FinalResult f : cupFinals) {
-            seasons.put(f.seasonId(), new Info(f.seasonNumber(), f.seasonName()));
-            cups.put(f.seasonId(), f);
-        }
-        List<Champion> rows = new ArrayList<>();
-        for (Map.Entry<Long, Info> e : seasons.entrySet()) {
-            FinalResult f = finals.get(e.getKey());
-            FinalResult c = cups.get(e.getKey());
-            rows.add(new Champion(e.getKey(), e.getValue().number(), e.getValue().name(),
-                    f == null ? null : teamNames.get(f.winnerId()),
-                    f == null ? null : teamNames.get(f.loserId()),
-                    c == null ? null : teamNames.get(c.winnerId())));
+            rows.add(champion(f, cupType, teamNames));
         }
         rows.sort(Comparator.comparingInt(Champion::seasonNumber).reversed());
         return rows;
+    }
+
+    private static Champion champion(FinalResult f, SeasonType type, Map<Long, String> names) {
+        return new Champion(f.seasonId(), f.seasonNumber(), f.seasonName(), type, names.get(f.winnerId()),
+                names.get(f.loserId()), f.thirdId() == null ? null : names.get(f.thirdId()),
+                f.fourthId() == null ? null : names.get(f.fourthId()));
     }
 
     /** Record of team {@code a} against team {@code b} over the given games (either team may be home). */

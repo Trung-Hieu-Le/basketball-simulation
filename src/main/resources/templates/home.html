@@ -13,6 +13,18 @@
         <div class="col-6 col-md-3"><a class="card text-decoration-none" th:href="@{/referees}"><div class="card-body"><div class="fs-2" th:text="${refereeCount}">0</div>Referees</div></a></div>
         <div class="col-6 col-md-3"><a class="card text-decoration-none" th:href="@{/seasons}"><div class="card-body"><div class="fs-2" th:text="${seasonCount}">0</div>Seasons</div></a></div>
     </div>
+    <h2 class="h5">Top ELO</h2>
+    <table class="table table-sm align-middle mb-4" style="max-width: 520px">
+        <thead><tr><th>#</th><th>Team</th><th class="text-end">ELO</th></tr></thead>
+        <tbody>
+        <tr th:each="t, it : ${topElo}">
+            <td th:text="${it.count}">1</td>
+            <td><span th:replace="~{fragments/layout :: teamTag(${t})}"></span></td>
+            <td class="text-end" th:text="${t.elo}">1000</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(topElo)}"><td colspan="3" class="text-muted">No teams yet.</td></tr>
+        </tbody>
+    </table>
     <a class="btn btn-primary" th:href="@{/matches/quick}">Play a quick match</a>
     <a class="btn btn-outline-primary" th:href="@{/seasons/new}">Create a season</a>
 </main>

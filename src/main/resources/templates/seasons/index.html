@@ -4,29 +4,39 @@
 <body>
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <div th:replace="~{fragments/layout :: flash}"></div>
-<main class="container-fluid pp-main my-4 px-3 px-lg-4">
+<main th:attr="data-competition=${type.slug}" class="container-fluid pp-main my-4 px-3 px-lg-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 class="h3 mb-0">Seasons</h1>
-        <a class="btn btn-primary" th:href="@{/seasons/new}">New season</a>
+        <h1 class="h3 mb-0"><span th:text="${type.label}">League</span> seasons</h1>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-danger" data-confirm
+                    th:data-action="@{/seasons/destroy-all(type=${type.name()})}"
+                    data-label="Delete all seasons"
+                    th:data-message="'Delete ALL ' + ${type.label.toLowerCase()} + ' seasons with their games? This cannot be undone (ELO is not given back).'"
+                    th:disabled="${#lists.isEmpty(seasons)}">Delete All Seasons</button>
+            <a class="btn btn-primary" th:href="@{/seasons/new(type=${type.name()})}">New season</a>
+        </div>
     </div>
+    <p class="text-muted small" th:if="${type.name() == 'LEAGUE'}">A league season = regular season (single round robin inside each conference) + Play-In + Playoffs.</p>
+    <p class="text-muted small" th:if="${type.name() == 'REGION'}">A region season = hand-picked teams, optional Play-In, then a double-elimination bracket (Winner bracket + Lower bracket).</p>
+    <p class="text-muted small" th:if="${type.name() == 'CUP'}">A cup season = group stage per division + single-game knockout.</p>
     <table class="table align-middle">
-        <thead><tr><th>#</th><th>Name</th><th>Teams</th><th>Meta</th><th>Status</th><th>Created</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Name</th><th>Teams</th><th>Meta</th><th>Status</th><th>Champion</th><th>Created</th><th></th></tr></thead>
         <tbody>
         <tr th:each="s : ${seasons}">
             <td th:text="${s.seasonNumber}">1</td>
             <td><a th:href="@{/seasons/{id}(id=${s.id})}" th:text="${s.name}">Season 1</a></td>
-            <td th:text="${s.teamCount}">12</td>
+            <td th:text="${s.teamCount}">24</td>
             <td th:text="${s.meta.displayName}">Balanced</td>
             <td th:text="${s.status}">SETUP</td>
+            <td><th:block th:if="${s.status.name() == 'COMPLETED' and champions.get(s.id) != null}"><span th:replace="~{fragments/layout :: teamTag(${champions.get(s.id)})}"></span></th:block></td>
             <td th:text="${#temporals.format(s.createdAt, 'yyyy-MM-dd HH:mm')}">2026-01-01</td>
-            <td class="text-end">
-                <form class="d-inline" method="post" th:action="@{/seasons/{id}/delete(id=${s.id})}"
-                      onsubmit="return confirm('Delete this season?')">
-                    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
-                </form>
+            <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/statistics/seasons/{id}(id=${s.id})}">Stats</a>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-confirm
+                        th:data-action="@{/seasons/{id}/delete(id=${s.id})}" data-message="Delete this season?">Delete</button>
             </td>
         </tr>
-        <tr th:if="${#lists.isEmpty(seasons)}"><td colspan="7" class="text-muted">No seasons yet.</td></tr>
+        <tr th:if="${#lists.isEmpty(seasons)}"><td colspan="8" class="text-muted">No seasons yet.</td></tr>
         </tbody>
     </table>
 </main>

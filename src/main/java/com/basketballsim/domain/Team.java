@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -25,6 +26,7 @@ public class Team {
 
     public static final int STAT_MIN = 1;
     public static final int STAT_MAX = 100;
+    public static final int DEFAULT_ELO = 1000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -32,9 +34,6 @@ public class Team {
 
     @Column(nullable = false, length = 100)
     private String name;
-
-    @Column(name = "short_name", nullable = false, length = 10)
-    private String shortName;
 
     @ManyToOne
     @JoinColumn(name = "region_id")
@@ -81,6 +80,18 @@ public class Team {
 
     @Column(nullable = false)
     private int discipline = 50;
+
+    /** Rating that follows the results; used to deal teams into groups, never by the match engine. */
+    @Column(nullable = false)
+    private int elo = DEFAULT_ELO;
+
+    /** Soft delete: set = hidden from pickers and new seasons, still shown in history. */
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
 
     public TeamRatings toRatings() {
         return new TeamRatings(name, insideScoring, outsideShooting, playmaking, ballSecurity,

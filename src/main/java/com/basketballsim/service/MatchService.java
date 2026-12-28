@@ -54,11 +54,32 @@ public class MatchService {
         return new Played(result, referee, rivalry);
     }
 
+    /** A replayed match with everything a detail or preview fragment prints. */
+    public record Detail(MatchResult result, Referee referee, int rivalryIntensity, Team home, Team away,
+                         SeasonMeta meta) {
+    }
+
+    /**
+     * Replays a stored game from its seed and referee (deterministic) so quarter scores and the box score need no
+     * storage. Returns null when the replay no longer equals the stored score (ratings, referee or rivalry were edited
+     * after the game), because showing a different match than the one that was played would be wrong.
+     */
+    @Transactional(readOnly = true)
+    public Detail replay(Team home, Team away, Referee referee, long seed, SeasonMeta meta,
+                         int homeScore, int awayScore, int overtimes) {
+        Played played = simulate(home, away, referee.getId(), seed, meta);
+        MatchResult r = played.result();
+        if (r.getHomeScore() != homeScore || r.getAwayScore() != awayScore || r.getOvertimes() != overtimes) {
+            return null;
+        }
+        return new Detail(r, played.referee(), played.rivalryIntensity(), home, away, meta);
+    }
+
     private Referee pickReferee(Long refereeId, SplittableRandom draw) {
         if (refereeId != null) {
             return referees.findById(refereeId).orElse(null);
         }
-        List<Referee> all = referees.findAllByOrderByNameAsc();
+        List<Referee> all = referees.findAllByDeletedAtIsNullOrderByNameAsc();
         return all.isEmpty() ? null : all.get(draw.nextInt(all.size()));
     }
 }

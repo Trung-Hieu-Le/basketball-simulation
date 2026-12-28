@@ -5,5 +5,7 @@ public enum SeriesPhase {
     PLAY_IN,
     PLAYOFFS,
     /** NBA Cup knockout (single games); not part of the postseason */
-    CUP
+    CUP,
+    /** Region season: every game of the double-elimination bracket, Play-In included */
+    REGION
 }

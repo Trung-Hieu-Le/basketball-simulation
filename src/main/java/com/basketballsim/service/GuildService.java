@@ -29,7 +29,7 @@ public class GuildService {
     public void save(Guild guild, Collection<Long> teamIds) {
         guilds.save(guild);
         Set<Long> wanted = teamIds == null ? Set.of() : new HashSet<>(teamIds);
-        for (Team team : teams.findAll()) {
+        for (Team team : teams.findAllByDeletedAtIsNullOrderByNameAsc()) {
             boolean member = team.getGuild() != null && team.getGuild().getId().equals(guild.getId());
             boolean listed = wanted.contains(team.getId());
             if (listed && !member) {
@@ -43,7 +43,7 @@ public class GuildService {
     /** Members are released first (the FK would also do it) so no stale team stays attached in this session. */
     @Transactional
     public void delete(Long guildId) {
-        for (Team team : teams.findAll()) {
+        for (Team team : teams.findAllByDeletedAtIsNullOrderByNameAsc()) {
             if (team.getGuild() != null && team.getGuild().getId().equals(guildId)) {
                 team.setGuild(null);
             }

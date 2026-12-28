@@ -2,12 +2,15 @@ package com.basketballsim.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.basketballsim.domain.SeasonType;
 import com.basketballsim.repo.ScoreLine;
 import com.basketballsim.service.StatisticsCalculator.Champion;
 import com.basketballsim.service.StatisticsCalculator.FinalResult;
 import com.basketballsim.service.StatisticsCalculator.GuildTotals;
 import com.basketballsim.service.StatisticsCalculator.Line;
+import com.basketballsim.service.StatisticsCalculator.Medals;
 import com.basketballsim.service.StatisticsCalculator.TeamInfo;
 import com.basketballsim.service.StatisticsCalculator.TeamTotals;
 import java.util.LinkedHashMap;
@@ -88,20 +91,65 @@ class StatisticsCalculatorTest {
     }
 
     @Test
-    void championsNewestSeasonFirstWithMissingParts() {
-        Map<Long, String> names = Map.of(1L, "Alpha", 2L, "Beta", 3L, "Gamma");
+    void championsNewestSeasonFirstWithTheTopFour() {
+        Map<Long, String> names = Map.of(1L, "Alpha", 2L, "Beta", 3L, "Gamma", 4L, "Delta");
         List<Champion> rows = StatisticsCalculator.champions(
-                List.of(new FinalResult(1, 1, "S1", 1, 2)),
-                List.of(new FinalResult(1, 1, "S1", 2, 1), new FinalResult(2, 2, "S2", 3, 1)),
+                List.of(new FinalResult(1, 1, "S1", 1, 2, 3L, 4L)),
+                List.of(new FinalResult(2, 2, "S2", 3, 1)),
                 names);
 
         assertEquals(2, rows.size());
         assertEquals("S2", rows.get(0).seasonName());
-        assertNull(rows.get(0).champion());
-        assertEquals("Gamma", rows.get(0).cupChampion());
-        assertEquals("Alpha", rows.get(1).champion());
-        assertEquals("Beta", rows.get(1).runnerUp());
-        assertEquals("Beta", rows.get(1).cupChampion());
+        assertEquals(SeasonType.CUP, rows.get(0).type());
+        assertEquals("Gamma", rows.get(0).first());
+        assertNull(rows.get(0).third());
+        assertEquals(SeasonType.LEAGUE, rows.get(1).type());
+        assertEquals("Alpha", rows.get(1).first());
+        assertEquals("Beta", rows.get(1).second());
+        assertEquals("Gamma", rows.get(1).third());
+        assertEquals("Delta", rows.get(1).fourth());
+    }
+
+    @Test
+    void topFourFinishesAreCountedSeparatelyForLeagueAndCup() {
+        TeamInfo d = new TeamInfo(4, "Delta", null, null);
+        FinalResult league = new FinalResult(1, 1, "S1", 1, 2, 3L, 4L);  // Alpha 1st, Beta 2nd, Gamma 3rd, Delta 4th
+        FinalResult cup = new FinalResult(2, 2, "S2", 4, 3, 1L, 2L);     // Delta 1st, Gamma 2nd, Alpha 3rd, Beta 4th
+
+        List<TeamTotals> rows = StatisticsCalculator.allTime(List.of(A, B, C, d), List.of(), List.of(league), List.of(cup));
+
+        TeamTotals alpha = find(rows, "Alpha");
+        assertEquals(new Medals(1, 0, 0, 0), alpha.league());
+        assertEquals(new Medals(0, 0, 1, 0), alpha.cup());
+        TeamTotals delta = find(rows, "Delta");
+        assertEquals(new Medals(0, 0, 0, 1), delta.league());
+        assertEquals(new Medals(1, 0, 0, 0), delta.cup());
+        assertEquals(1, delta.cupTitles());
+        assertEquals(0, delta.titles());
+    }
+
+    @Test
+    void aThirdPlaceThatIsNotPlayedYetGivesNoThirdOrFourth() {
+        List<TeamTotals> rows = StatisticsCalculator.allTime(List.of(A, B, C), List.of(),
+                List.of(new FinalResult(1, 1, "S1", 1, 2)), List.of());
+
+        assertEquals(new Medals(1, 0, 0, 0), find(rows, "Alpha").league());
+        assertEquals(new Medals(0, 1, 0, 0), find(rows, "Beta").league());
+        assertEquals(Medals.NONE, find(rows, "Gamma").league());
+    }
+
+    @Test
+    void medalBoardOrdersByFirstThenSecondAndSkipsTeamsWithoutMedals() {
+        TeamInfo d = new TeamInfo(4, "Delta", null, null);
+        List<TeamTotals> rows = StatisticsCalculator.allTime(List.of(A, B, C, d), List.of(),
+                List.of(new FinalResult(1, 1, "S1", 1, 2, 3L, 4L), new FinalResult(2, 2, "S2", 2, 1, 4L, 3L)), List.of());
+
+        List<TeamTotals> board = StatisticsCalculator.medalBoard(rows, true);
+
+        assertEquals(4, board.size());
+        assertEquals("Alpha", board.get(0).team().name()); // 1 first, 1 second, name wins the tie against Beta
+        assertEquals("Beta", board.get(1).team().name());
+        assertTrue(StatisticsCalculator.medalBoard(rows, false).isEmpty());
     }
 
     @Test

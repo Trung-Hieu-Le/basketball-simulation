@@ -2,6 +2,7 @@ package com.basketballsim.web;
 
 import com.basketballsim.domain.Region;
 import com.basketballsim.repo.RegionRepository;
+import com.basketballsim.repo.TeamRepository;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,9 +19,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class RegionController {
 
     private final RegionRepository regions;
+    private final TeamRepository teams;
 
-    public RegionController(RegionRepository regions) {
+    public RegionController(RegionRepository regions, TeamRepository teams) {
         this.regions = regions;
+        this.teams = teams;
     }
 
     @GetMapping
@@ -78,9 +81,14 @@ public class RegionController {
         return "redirect:/regions";
     }
 
-    /** Teams of a deleted region keep existing with no region (FK is ON DELETE SET NULL). */
+    /** A region that still has teams (active or deleted) cannot be deleted. */
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes flash) {
+        long used = teams.countByRegionId(id); // counts deleted teams too: they come back with Restore
+        if (used > 0) {
+            flash.addFlashAttribute("error", "This region still has " + used + " team(s) (deleted ones included).");
+            return "redirect:/regions";
+        }
         regions.deleteById(id);
         flash.addFlashAttribute("message", "Region deleted.");
         return "redirect:/regions";

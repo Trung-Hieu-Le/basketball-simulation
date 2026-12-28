@@ -41,10 +41,20 @@ public class SeasonTeam {
     @Column(nullable = false)
     private int division;
 
+    /** Region seasons only: 1 = best ELO at creation. null for League and Cup seasons. */
+    private Integer seed;
+
     public SeasonTeam(Season season, Team team, Conference conference, int division) {
         this.season = season;
         this.team = team;
         this.conference = conference;
         this.division = division;
+    }
+
+    /** A Region season has no conferences: every team sits in EAST / division 1 and is told apart by its seed. */
+    public static SeasonTeam seeded(Season season, Team team, int seed) {
+        SeasonTeam st = new SeasonTeam(season, team, Conference.EAST, 1);
+        st.seed = seed;
+        return st;
     }
 }

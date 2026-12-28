@@ -4,91 +4,73 @@
 <body>
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <div th:replace="~{fragments/layout :: flash}"></div>
-<main class="container-fluid pp-main my-4 px-3 px-lg-4">
+<main data-competition="league" class="container-fluid pp-main my-4 px-3 px-lg-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 class="h3 mb-0"><span th:text="${season.name}">Season</span> · Postseason</h1>
+        <h1 class="h3 mb-0"><span th:text="${season.name}">Season 1</span> · Postseason</h1>
         <span class="badge text-bg-secondary" th:text="${season.status}">PLAYOFFS</span>
     </div>
     <p class="text-muted">
-        Top <strong th:text="${view.format().playoffTeams()}">8</strong> seeds of each conference reach the playoffs
-        (best of 7, fixed bracket, home court 2-2-1-1-1 to the better seed); the conference champions meet in the Finals.
-        <span th:if="${view.format().playIn()}">Seeds 7–10 first play the Play-In (single games) for the last two spots.</span>
-        <span th:unless="${view.format().playIn()}">This league is too small for a Play-In.</span>
+        Per conference:
+        <span th:if="${view.format().playIn()}">8 teams reach the playoffs; seeds 1–6 go straight in and seeds 7–10 play the Play-In (7v8, 9v10, then the loser of 7v8 against the winner of 9v10 for seed 8).</span>
+        <span th:unless="${view.format().playIn()}">the top 4 teams reach the playoffs (no Play-In below 12 teams per conference).</span>
+        The four conference champions then meet across conferences: East v West and North v South, followed by the Finals and a single third-place game.
     </p>
 
-    <div class="alert alert-success" th:if="${view.champion() != null and season.status.name() == 'COMPLETED'}">
-        🏆 Champion: <strong th:text="${view.champion().name}">Team</strong>
-    </div>
-
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-        <form method="post" th:action="@{/seasons/{id}/postseason/start(id=${season.id})}"
-              th:if="${season.status.name() == 'REGULAR_COMPLETE'}">
-            <button class="btn btn-primary" type="submit"
-                    th:text="${view.format().playIn() ? 'Start Play-In' : 'Start Playoffs'}">Start</button>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <form method="post" th:action="@{/seasons/{id}/postseason/start(id=${season.id})}" th:if="${season.status.name() == 'REGULAR_COMPLETE'}">
+            <button class="btn btn-primary" type="submit">Start the postseason</button>
         </form>
         <th:block th:if="${season.status.name() == 'PLAY_IN' or season.status.name() == 'PLAYOFFS'}">
             <form method="post" th:action="@{/seasons/{id}/postseason/simulate-round(id=${season.id})}">
                 <button class="btn btn-primary" type="submit">Simulate next round</button>
             </form>
             <form method="post" th:action="@{/seasons/{id}/postseason/simulate-all(id=${season.id})}"
-                  onsubmit="return confirm('Simulate the rest of the postseason?')">
+                  onsubmit="return confirm('Simulate the whole postseason?')">
                 <button class="btn btn-outline-primary" type="submit">Simulate all</button>
             </form>
         </th:block>
-        <a class="btn btn-link" th:href="@{/seasons/{id}(id=${season.id})}">Regular season</a>
+        <a class="btn btn-outline-secondary" th:href="@{/seasons/{id}(id=${season.id})}">Regular season</a>
+        <a class="btn btn-outline-secondary" th:href="@{/statistics/seasons/{id}(id=${season.id})}">Statistics</a>
     </div>
 
-    <th:block th:if="${!#maps.isEmpty(view.playIn())}">
-        <h2 class="h5">Play-In</h2>
-        <div class="row g-3 mb-4">
-            <div class="col-lg-6" th:each="entry : ${view.playIn()}">
-                <div class="card h-100">
-                    <div class="card-header" th:text="${entry.key}">East – Play-In</div>
-                    <table class="table table-sm mb-0 align-middle">
-                        <tbody>
-                        <tr th:each="s : ${entry.value}">
-                            <td class="text-muted small"
-                                th:text="${s.roundNo == 1 ? (s.slot == 1 ? '7 vs 8' : '9 vs 10') : 'For the 8th seed'}">7 vs 8</td>
-                            <td th:text="${s.teamA != null ? '(' + s.seedA + ') ' + s.teamA.name : 'TBD'}"
-                                th:classappend="${s.winner != null and s.teamA != null and s.winner.id == s.teamA.id} ? 'fw-bold'">A</td>
-                            <td class="text-center" th:text="${s.ready ? s.scoreText : 'vs'}">vs</td>
-                            <td th:text="${s.teamB != null ? '(' + s.seedB + ') ' + s.teamB.name : 'TBD'}"
-                                th:classappend="${s.winner != null and s.teamB != null and s.winner.id == s.teamB.id} ? 'fw-bold'">B</td>
-                            <td class="text-end">
-                                <a th:if="${s.complete}" th:href="@{/seasons/{id}/series/{sid}(id=${season.id}, sid=${s.id})}">Details</a>
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+    <th:block th:if="${view.champion() != null}">
+        <div th:replace="~{fragments/podium :: podium(${view.champion()}, ${view.runnerUp()}, ${view.thirdPlace()}, ${view.fourthPlace()})}"></div>
     </th:block>
 
-    <th:block th:if="${!#maps.isEmpty(view.rounds())}">
-        <h2 class="h5">Playoffs</h2>
+    <!-- Tier 1: Play-In -->
+    <th:block th:if="${!#maps.isEmpty(view.playIn())}">
+        <h2 class="h5 bb-tier-title">Play-In</h2>
         <div class="row g-3">
-            <div class="col-lg-6 col-xl-4" th:each="entry : ${view.rounds()}">
+            <div class="col-md-6 col-xl-3" th:each="entry : ${view.playIn()}">
                 <div class="card h-100">
-                    <div class="card-header" th:text="${entry.key}">East – First Round</div>
-                    <table class="table table-sm mb-0 align-middle">
-                        <tbody>
-                        <tr th:each="s : ${entry.value}">
-                            <td th:text="${s.teamA != null ? '(' + s.seedA + ') ' + s.teamA.name : 'TBD'}"
-                                th:classappend="${s.winner != null and s.teamA != null and s.winner.id == s.teamA.id} ? 'fw-bold'">A</td>
-                            <td class="text-center" th:text="${s.ready ? s.scoreText : 'vs'}">vs</td>
-                            <td th:text="${s.teamB != null ? '(' + s.seedB + ') ' + s.teamB.name : 'TBD'}"
-                                th:classappend="${s.winner != null and s.teamB != null and s.winner.id == s.teamB.id} ? 'fw-bold'">B</td>
-                            <td class="text-end">
-                                <a th:if="${s.complete}" th:href="@{/seasons/{id}/series/{sid}(id=${season.id}, sid=${s.id})}">Details</a>
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
+                    <div class="card-header" th:text="${entry.key}">East – Play-In</div>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item" th:each="s : ${entry.value}">
+                            <div class="small text-muted" th:text="${s.roundNo == 1} ? (${s.slot == 1} ? '7 v 8' : '9 v 10') : 'For the 8th seed'">7 v 8</div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>
+                                    <span th:if="${s.teamA != null}" th:classappend="${s.winner != null and s.winner.id == s.teamA.id} ? 'fw-bold'"><span th:replace="~{fragments/layout :: teamTag(${s.teamA})}"></span></span>
+                                    <span th:if="${s.teamA == null}" class="text-muted">TBD</span>
+                                    <span class="text-muted"> v </span>
+                                    <span th:if="${s.teamB != null}" th:classappend="${s.winner != null and s.winner.id == s.teamB.id} ? 'fw-bold'"><span th:replace="~{fragments/layout :: teamTag(${s.teamB})}"></span></span>
+                                    <span th:if="${s.teamB == null}" class="text-muted">TBD</span>
+                                </span>
+                                <a th:if="${s.ready}" th:href="@{/seasons/{id}/series/{sid}(id=${season.id}, sid=${s.id})}">Detail →</a>
+                            </div>
+                        </li>
+                    </ul>
                 </div>
             </div>
         </div>
+        <hr class="my-4">
     </th:block>
+
+    <!-- Tiers 2-4: conference rounds, semifinals, Finals and third place, all on the court -->
+    <h2 class="h5 bb-tier-title">Playoffs</h2>
+    <p class="text-muted small" th:if="${season.status.name() == 'PLAY_IN' or season.status.name() == 'REGULAR_COMPLETE'}">The bracket appears when the Play-In is over.</p>
+    <th:block th:if="${view.bracket().finale() != null}"><div th:replace="~{fragments/court-bracket :: bracket(${view.bracket()})}"></div></th:block>
+
+    <a class="btn btn-link mt-3" th:href="@{/seasons/{id}(id=${season.id})}">Back to the season</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

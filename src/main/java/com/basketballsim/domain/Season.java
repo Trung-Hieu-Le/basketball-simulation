@@ -28,6 +28,10 @@ public class Season {
     @Column(name = "season_number", nullable = false)
     private int seasonNumber;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private SeasonType type = SeasonType.LEAGUE;
+
     @Column(nullable = false, length = 100)
     private String name;
 

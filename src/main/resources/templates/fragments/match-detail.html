@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- One row of the comparison: home value | bar split by the two values | away value. The better side is emphasised. -->
+<div th:fragment="statRow(label, hv, av, hText, aText, lowerBetter)" class="bb-statrow"
+     th:with="total=${hv + av}, hp=${total == 0 ? 50.0 : hv * 100.0 / total},
+              hBetter=${lowerBetter ? hv lt av : hv gt av}, aBetter=${lowerBetter ? av lt hv : av gt hv}">
+    <span class="bb-sv" th:classappend="${hBetter} ? 'is-better'" th:text="${hText}">0</span>
+    <span class="bb-sm">
+        <span class="bb-sl" th:text="${label}">FG%</span>
+        <span class="bb-bar">
+            <span class="bb-bar-h" th:classappend="${hBetter} ? 'is-better'"
+                  th:style="'width:' + ${#numbers.formatDecimal(hp, 1, 1, 'POINT')} + '%'"></span>
+            <span class="bb-bar-a" th:classappend="${aBetter} ? 'is-better'"
+                  th:style="'width:' + ${#numbers.formatDecimal(100.0 - hp, 1, 1, 'POINT')} + '%'"></span>
+        </span>
+    </span>
+    <span class="bb-sv bb-sv-r" th:classappend="${aBetter} ? 'is-better'" th:text="${aText}">0</span>
+</div>
+
+<!-- Full match detail (same look as football-simulation's match-detail): scoreboard with badges and a Winner label,
+     meta line, points per period and eight team stats as left/right comparison bars.
+     d: MatchService.Detail. Used by quick match, regular season, series, cup and third-place pages. -->
+<section th:fragment="detail(d)" class="bb-detail" th:with="r=${d.result()}, h=${d.result().homeBox}, a=${d.result().awayBox}">
+    <div class="bb-scoreboard">
+        <div class="bb-team" th:classappend="${r.homeWin} ? 'is-winner'">
+            <span th:replace="~{fragments/layout :: teamTag(${d.home()})}"></span>
+            <div class="bb-winner" th:if="${r.homeWin}">Winner</div>
+        </div>
+        <div class="bb-score"><span th:text="${r.homeScore}">0</span> – <span th:text="${r.awayScore}">0</span></div>
+        <div class="bb-team" th:classappend="${!r.homeWin} ? 'is-winner'">
+            <span th:replace="~{fragments/layout :: teamTag(${d.away()})}"></span>
+            <div class="bb-winner" th:if="${!r.homeWin}">Winner</div>
+        </div>
+    </div>
+    <div class="bb-meta">
+        <span th:if="${r.overtimes > 0}" th:text="${r.overtimes} + ' overtime(s) · '"></span>
+        Referee: <span th:text="${d.referee() != null} ? ${d.referee().name} : 'none (neutral)'">Referee</span>
+        · Meta: <span th:text="${d.meta().displayName}">Balanced</span>
+        <span th:if="${d.rivalryIntensity() > 0}">· Rivalry, intensity <span th:text="${d.rivalryIntensity()}">5</span>/10</span>
+        · Seed: <code class="pp-mono" th:text="${r.seed}">0</code>
+    </div>
+
+    <table class="table table-sm text-center bb-periods">
+        <thead><tr><th class="text-start">Points per period</th><th th:each="label : ${r.periodLabels}" th:text="${label}">Q1</th><th>T</th></tr></thead>
+        <tbody>
+        <tr>
+            <td class="text-start"><span th:replace="~{fragments/layout :: teamTag(${d.home()})}"></span></td>
+            <td th:each="p : ${r.homeQuarters}" th:text="${p}">0</td>
+            <td><strong th:text="${r.homeScore}">0</strong></td>
+        </tr>
+        <tr>
+            <td class="text-start"><span th:replace="~{fragments/layout :: teamTag(${d.away()})}"></span></td>
+            <td th:each="p : ${r.awayQuarters}" th:text="${p}">0</td>
+            <td><strong th:text="${r.awayScore}">0</strong></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="bb-compare-box">
+        <div class="bb-compare-head">
+            <span th:replace="~{fragments/layout :: teamTag(${d.home()})}"></span>
+            <span class="text-muted small">Team stats</span>
+            <span th:replace="~{fragments/layout :: teamTag(${d.away()})}"></span>
+        </div>
+        <div th:replace="~{fragments/match-detail :: statRow('Field goal %', ${h.fgPct}, ${a.fgPct}, ${#numbers.formatDecimal(h.fgPct, 1, 1) + '% (' + h.fgm + '/' + h.fga + ')'}, ${#numbers.formatDecimal(a.fgPct, 1, 1) + '% (' + a.fgm + '/' + a.fga + ')'}, false)}"></div>
+        <div th:replace="~{fragments/match-detail :: statRow('3-point %', ${h.tpPct}, ${a.tpPct}, ${#numbers.formatDecimal(h.tpPct, 1, 1) + '% (' + h.tpm + '/' + h.tpa + ')'}, ${#numbers.formatDecimal(a.tpPct, 1, 1) + '% (' + a.tpm + '/' + a.tpa + ')'}, false)}"></div>
+        <div th:replace="~{fragments/match-detail :: statRow('Free throw %', ${h.ftPct}, ${a.ftPct}, ${#numbers.formatDecimal(h.ftPct, 1, 1) + '% (' + h.ftm + '/' + h.fta + ')'}, ${#numbers.formatDecimal(a.ftPct, 1, 1) + '% (' + a.ftm + '/' + a.fta + ')'}, false)}"></div>
+        <div th:replace="~{fragments/match-detail :: statRow('Rebounds', ${h.rebounds}, ${a.rebounds}, ${'' + h.rebounds}, ${'' + a.rebounds}, false)}"></div>
+        <div th:replace="~{fragments/match-detail :: statRow('Offensive rebounds', ${h.oreb}, ${a.oreb}, ${'' + h.oreb}, ${'' + a.oreb}, false)}"></div>
+        <div th:replace="~{fragments/match-detail :: statRow('Turnovers', ${h.turnovers}, ${a.turnovers}, ${'' + h.turnovers}, ${'' + a.turnovers}, true)}"></div>
+        <div th:replace="~{fragments/match-detail :: statRow('Team fouls', ${h.fouls}, ${a.fouls}, ${'' + h.fouls}, ${'' + a.fouls}, true)}"></div>
+        <div th:replace="~{fragments/match-detail :: statRow('Technical fouls', ${h.technicals}, ${a.technicals}, ${'' + h.technicals}, ${'' + a.technicals}, true)}"></div>
+    </div>
+    <p class="text-muted small mt-2 mb-0">Possessions: <span th:text="${h.possessions}">0</span> – <span th:text="${a.possessions}">0</span></p>
+</section>
+
+<!-- Shown where a detail was asked for but the replay no longer matches the stored score. -->
+<div th:fragment="missing" class="alert alert-warning">
+    A team's ratings, the referee's stats or a rivalry changed after this game was played, so its detail can no longer be shown.
+</div>
+</body>
+</html>

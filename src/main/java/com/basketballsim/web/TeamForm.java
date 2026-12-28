@@ -22,10 +22,6 @@ public class TeamForm {
     @Size(max = 100)
     private String name;
 
-    @NotBlank
-    @Size(max = 10)
-    private String shortName;
-
     private Long regionId;
 
     @Pattern(regexp = HEX, message = "Use a hex colour like #1f2937")
@@ -67,7 +63,6 @@ public class TeamForm {
     public static TeamForm from(Team team) {
         TeamForm f = new TeamForm();
         f.name = team.getName();
-        f.shortName = team.getShortName();
         f.regionId = team.getRegion() == null ? null : team.getRegion().getId();
         f.color1 = team.getColor1();
         f.color2 = team.getColor2();
@@ -86,7 +81,6 @@ public class TeamForm {
 
     public void applyTo(Team team) {
         team.setName(name.trim());
-        team.setShortName(shortName.trim());
         team.setColor1(color1);
         team.setColor2(color2);
         team.setColor3(color3);

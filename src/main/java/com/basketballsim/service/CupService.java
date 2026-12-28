@@ -7,6 +7,8 @@ import com.basketballsim.domain.GameStatus;
 import com.basketballsim.domain.Referee;
 import com.basketballsim.domain.Season;
 import com.basketballsim.domain.SeasonStatus;
+import com.basketballsim.domain.SeasonType;
+import com.basketballsim.domain.SeriesStage;
 import com.basketballsim.domain.SeasonTeam;
 import com.basketballsim.domain.Series;
 import com.basketballsim.domain.SeriesPhase;
@@ -46,10 +48,11 @@ public class CupService {
     private final RefereeRepository referees;
     private final MatchService matchService;
     private final PostseasonService postseason;
+    private final EloRatingService elo;
 
     public CupService(SeasonRepository seasons, SeasonTeamRepository seasonTeams, CupGameRepository cupGames,
                       SeriesRepository seriesRepo, RefereeRepository referees, MatchService matchService,
-                      PostseasonService postseason) {
+                      PostseasonService postseason, EloRatingService elo) {
         this.seasons = seasons;
         this.seasonTeams = seasonTeams;
         this.cupGames = cupGames;
@@ -57,6 +60,7 @@ public class CupService {
         this.referees = referees;
         this.matchService = matchService;
         this.postseason = postseason;
+        this.elo = elo;
     }
 
     public record Played(int games) {
@@ -66,11 +70,13 @@ public class CupService {
      * Read model for the cup page.
      *
      * @param groups    cup standings per "East - Division 1" ... in rank order
-     * @param qualified ids of the knockout teams (empty until the group stage is over)
-     * @param bracket   knockout series by label ("East – Quarterfinals" ... "Final")
+     * @param qualified ids of the group winners that reached the knockout (empty until the group stage is over)
+     * @param wildCards ids of the wild-card teams (best runner-up of each conference)
+     * @param bracket   the shared court bracket (conference trees, cross-conference semifinals, Finals, third place)
      */
-    public record View(Map<String, List<StandingsCalculator.Row>> groups, Set<Long> qualified,
-                       Map<String, List<Series>> bracket, Team champion, int lastRound) {
+    public record View(Map<String, List<StandingsCalculator.Row>> groups, Set<Long> qualified, Set<Long> wildCards,
+                       BracketView bracket, Team champion, Team runnerUp, Team thirdPlace, Team fourthPlace,
+                       int lastRound) {
     }
 
     // ---------------------------------------------------------------- start
@@ -78,8 +84,8 @@ public class CupService {
     @Transactional
     public void start(Long seasonId) {
         Season season = lock(seasonId);
-        if (season.getStatus() == SeasonStatus.SETUP) {
-            throw new IllegalStateException("Generate the season's schedule before starting the cup.");
+        if (season.getType() != SeasonType.CUP) {
+            throw new IllegalStateException("Only a cup season has a cup; league seasons have a regular season.");
         }
         if (season.getCupStatus() != CupStatus.NOT_STARTED) {
             throw new IllegalStateException("The cup has already started.");
@@ -89,7 +95,7 @@ public class CupService {
                     + " teams per division, i.e. a season of " + CupPlanner.MIN_TEAMS_PER_GROUP * SeasonService.GROUPS
                     + " teams or more.");
         }
-        List<Referee> pool = referees.findAllByOrderByNameAsc();
+        List<Referee> pool = referees.findAllByDeletedAtIsNullOrderByNameAsc();
         if (pool.isEmpty()) {
             throw new IllegalStateException("Add at least one referee first.");
         }
@@ -116,6 +122,7 @@ public class CupService {
         }
         cupGames.saveAll(created);
         season.setCupStatus(CupStatus.GROUP_STAGE);
+        season.setStatus(SeasonStatus.ACTIVE);
     }
 
     // ------------------------------------------------------------- simulate
@@ -136,7 +143,7 @@ public class CupService {
         if (season.getCupStatus() != CupStatus.GROUP_STAGE && season.getCupStatus() != CupStatus.KNOCKOUT) {
             throw new IllegalStateException("The cup is not running.");
         }
-        List<Referee> pool = referees.findAllByOrderByNameAsc();
+        List<Referee> pool = referees.findAllByDeletedAtIsNullOrderByNameAsc();
         if (pool.isEmpty()) {
             throw new IllegalStateException("Add at least one referee first.");
         }
@@ -167,6 +174,7 @@ public class CupService {
                 MatchService.Played result = matchService.simulate(
                         g.getHomeTeam(), g.getAwayTeam(), g.getReferee().getId(), g.getSeed(), season.getMeta());
                 g.markPlayed(result.result().getHomeScore(), result.result().getAwayScore(), result.result().getOvertimes());
+                elo.applyResult(g.getHomeTeam(), g.getAwayTeam(), g.getHomeScore(), g.getAwayScore());
                 played++;
             }
         }
@@ -200,7 +208,7 @@ public class CupService {
                 .sorted(Comparator.comparingInt(Series::getRoundNo))
                 .toList();
         if (open.isEmpty()) {
-            season.setCupStatus(CupStatus.COMPLETED);
+            finish(season);
             return 0;
         }
         int round = open.get(0).getRoundNo();
@@ -220,9 +228,14 @@ public class CupService {
             rank.put(cupRanking.get(i).teamId(), i);
         }
         if (PostseasonService.advanceBracket(all, SeriesPhase.CUP, rank)) {
-            season.setCupStatus(CupStatus.COMPLETED);
+            finish(season);
         }
         return played;
+    }
+
+    private void finish(Season season) {
+        season.setCupStatus(CupStatus.COMPLETED);
+        season.setStatus(SeasonStatus.COMPLETED);
     }
 
     // ----------------------------------------------------------------- view
@@ -240,7 +253,16 @@ public class CupService {
             scores.add(new StandingsCalculator.GameScore(
                     g.getHomeTeam().getId(), g.getAwayTeam().getId(), g.getHomeScore(), g.getAwayScore()));
         }
-        return StandingsCalculator.compute(refs, scores);
+        List<StandingsCalculator.Row> rows = new ArrayList<>(StandingsCalculator.compute(refs, scores));
+        // tie-break order: wins, point difference, points scored, ELO (then name, so the order is stable)
+        Map<Long, Integer> eloOf = new HashMap<>();
+        for (SeasonTeam st : seasonTeams.findBySeasonId(seasonId)) {
+            eloOf.put(st.getTeam().getId(), st.getTeam().getElo());
+        }
+        rows.sort(StandingsCalculator.ORDER_WITHOUT_NAME
+                .thenComparing(Comparator.comparingInt((StandingsCalculator.Row r) -> eloOf.getOrDefault(r.teamId(), 0)).reversed())
+                .thenComparing(StandingsCalculator.Row::name));
+        return rows;
     }
 
     @Transactional(readOnly = true)
@@ -249,8 +271,11 @@ public class CupService {
         List<StandingsCalculator.Row> ranking = ranking(seasonId);
 
         Set<Long> qualified = new HashSet<>();
+        Set<Long> wildCards = new HashSet<>();
         if (season.getCupStatus() == CupStatus.KNOCKOUT || season.getCupStatus() == CupStatus.COMPLETED) {
-            CupPlanner.qualifiers(ranking).values().forEach(qualified::addAll);
+            CupPlanner.Qualified q = CupPlanner.qualify(ranking);
+            qualified.addAll(q.groupWinners());
+            wildCards.addAll(q.wildCards());
         }
 
         List<StandingsCalculator.Row> byGroup = new ArrayList<>(ranking);
@@ -258,34 +283,29 @@ public class CupService {
                 .thenComparingInt(StandingsCalculator.Row::division)); // stable: rank order kept inside a group
         Map<String, List<StandingsCalculator.Row>> groups = new LinkedHashMap<>();
         for (StandingsCalculator.Row r : byGroup) {
-            groups.computeIfAbsent(r.conference().getLabel() + " - Division " + r.division(), k -> new ArrayList<>()).add(r);
+            groups.computeIfAbsent(SeasonService.groupLabel(r.conference(), r.division()), k -> new ArrayList<>()).add(r);
         }
 
-        List<Series> knockout = new ArrayList<>();
-        for (Series s : seriesRepo.findBySeasonId(seasonId)) {
-            if (s.getPhase() == SeriesPhase.CUP) {
-                knockout.add(s);
-            }
-        }
-        knockout.sort(Comparator.comparingInt((Series s) -> s.getRoundNo())
-                .thenComparingInt(s -> s.getConference() == null ? 99 : s.getConference().ordinal())
-                .thenComparingInt(Series::getSlot));
-        Map<String, List<Series>> bracket = new LinkedHashMap<>();
+        List<Series> knockout = seriesRepo.findBySeasonId(seasonId);
+        BracketView bracket = BracketView.build(knockout, SeriesPhase.CUP, postseason.scoreText(seasonId),
+                postseason.previewIds(seasonId));
         Team champion = null;
+        Team runnerUp = null;
+        Team third = null;
+        Team fourth = null;
         for (Series s : knockout) {
-            if (s.getConference() == null) {
-                bracket.computeIfAbsent("Final", k -> new ArrayList<>()).add(s);
+            if (s.getPhase() != SeriesPhase.CUP || !s.isComplete()) {
+                continue;
+            }
+            if (s.getStage() == SeriesStage.FINAL) {
                 champion = s.getWinner();
-            } else {
-                bracket.computeIfAbsent(s.getConference().getLabel() + " – " + knockoutRoundName(s.getRoundNo()),
-                        k -> new ArrayList<>()).add(s);
+                runnerUp = s.loser();
+            } else if (s.getStage() == SeriesStage.THIRD) {
+                third = s.getWinner();
+                fourth = s.loser();
             }
         }
-        return new View(groups, qualified, bracket, champion, cupGames.lastRound(seasonId));
-    }
-
-    static String knockoutRoundName(int round) {
-        return round == 1 ? "Quarterfinals" : "Semifinals";
+        return new View(groups, qualified, wildCards, bracket, champion, runnerUp, third, fourth, cupGames.lastRound(seasonId));
     }
 
     private Map<Long, Team> teamsById(Long seasonId) {

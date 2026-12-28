@@ -7,7 +7,7 @@
 <main class="container-fluid pp-main my-4 px-3 px-lg-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0">Head to head</h1>
-        <a class="btn btn-outline-secondary" th:href="@{/statistics}">Back to statistics</a>
+        <a class="btn btn-outline-secondary" th:href="@{/statistics}">All-time statistics</a>
     </div>
     <form method="get" th:action="@{/statistics/head-to-head}" class="row g-2 mb-3">
         <div class="col-md-4">
@@ -28,12 +28,12 @@
     </form>
 
     <div th:if="${result != null}">
-        <h2 class="h5"><span th:text="${result.a().name}">A</span> vs <span th:text="${result.b().name}">B</span></h2>
+        <h2 class="h5 d-flex flex-wrap align-items-center gap-3"><span th:replace="~{fragments/layout :: teamTag(${result.a()})}"></span><span>vs</span><span th:replace="~{fragments/layout :: teamTag(${result.b()})}"></span></h2>
         <table class="table table-sm align-middle" style="max-width: 640px">
             <thead>
             <tr><th>Competition</th><th>Games</th>
-                <th th:text="${result.a().shortName} + ' W'">A W</th>
-                <th th:text="${result.b().shortName} + ' W'">B W</th>
+                <th th:text="${result.a().name} + ' W'">A W</th>
+                <th th:text="${result.b().name} + ' W'">B W</th>
                 <th>Points</th><th>Diff (A)</th></tr>
             </thead>
             <tbody>

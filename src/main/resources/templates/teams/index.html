@@ -7,7 +7,16 @@
 <main class="container-fluid pp-main my-4 px-3 px-lg-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0">Teams</h1>
-        <a class="btn btn-primary" th:href="@{/teams/new}">New team</a>
+        <div class="d-flex align-items-center gap-3">
+            <form method="get" th:action="@{/teams}" class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="show-deleted" name="show_deleted" value="1"
+                       th:checked="${showDeleted}" onchange="this.form.submit()">
+                <label class="form-check-label" for="show-deleted">Show deleted</label>
+            </form>
+            <button type="button" class="btn btn-outline-warning" data-confirm th:data-action="@{/teams/reset-elo}"
+                    data-label="Reset ELO" data-message="Reset the ELO of every team (also deleted ones) to 1000?">Reset ELO</button>
+            <a class="btn btn-primary" th:href="@{/teams/new}" data-modal-form th:unless="${showDeleted}">New team</a>
+        </div>
     </div>
     <div class="table-responsive">
         <table class="table table-sm align-middle">
@@ -22,15 +31,14 @@
                 <th class="stat-col" title="Perimeter defense">PDF</th>
                 <th class="stat-col" title="Interior defense">IDF</th>
                 <th class="stat-col" title="Discipline (fewer fouls)">DSC</th>
-                <th class="stat-col">OVR</th>
+                <th class="stat-col">OVR</th><th class="stat-col" title="ELO rating (deals teams into groups)">ELO</th>
                 <th></th>
             </tr>
             </thead>
             <tbody>
             <tr th:each="t : ${teams}">
                 <td>
-                    <span th:replace="~{fragments/layout :: badge(${t.shortName}, ${t.color1}, ${t.color2}, ${t.color3}, ${t.shirtType})}"></span>
-                    <strong th:text="${t.name}">Team</strong>
+                    <span th:replace="~{fragments/layout :: teamTag(${t})}"></span>
                 </td>
                 <td th:text="${t.region != null} ? ${t.region.name} : '—'">Region</td>
                 <td th:text="${t.guild != null} ? ${t.guild.name} : '—'">Guild</td>
@@ -43,15 +51,18 @@
                 <td th:text="${t.interiorDefense}">50</td>
                 <td th:text="${t.discipline}">50</td>
                 <td th:text="${#numbers.formatDecimal(t.overall(), 1, 1)}">50.0</td>
+                <td th:text="${t.elo}">1000</td>
                 <td class="text-end text-nowrap">
-                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/teams/{id}/edit(id=${t.id})}">Edit</a>
-                    <form class="d-inline" method="post" th:action="@{/teams/{id}/delete(id=${t.id})}"
-                          onsubmit="return confirm('Delete this team?')">
-                        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                    <th:block th:if="${!showDeleted}">
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/teams/{id}/edit(id=${t.id})}" data-modal-form>Edit</a>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-confirm th:data-action="@{/teams/{id}/delete(id=${t.id})}" data-message="Delete this team? It can be restored later from Show deleted.">Delete</button>
+                    </th:block>
+                    <form th:if="${showDeleted}" method="post" th:action="@{/teams/{id}/restore(id=${t.id})}" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-success">Restore</button>
                     </form>
                 </td>
             </tr>
-            <tr th:if="${#lists.isEmpty(teams)}"><td colspan="12" class="text-muted">No teams yet.</td></tr>
+            <tr th:if="${#lists.isEmpty(teams)}"><td colspan="14" class="text-muted" th:text="${showDeleted} ? 'No deleted teams.' : 'No teams yet.'">No teams yet.</td></tr>
             </tbody>
         </table>
     </div>

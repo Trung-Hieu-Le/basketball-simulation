@@ -5,6 +5,7 @@
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <div th:replace="~{fragments/layout :: flash}"></div>
 <main class="pp-main my-4 px-3 px-lg-4" style="max-width: 720px">
+<div id="form-content">
     <h1 class="h3 mb-3" th:text="${rivalryId == null} ? 'New rivalry' : 'Edit rivalry'">Rivalry</h1>
     <form method="post" th:object="${rivalry}"
           th:action="${rivalryId == null} ? @{/rivalries} : @{/rivalries/{id}(id=${rivalryId})}">
@@ -26,20 +27,12 @@
         <div class="mb-3">
             <label class="form-label">Teams (at least two; every pair of them is a rivalry)</label>
             <div class="text-danger small" th:errors="*{teamIds}"></div>
-            <div class="row">
-                <div class="col-sm-6" th:each="t : ${allTeams}">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" th:id="${'team' + t.id}"
-                               name="teamIds" th:value="${t.id}"
-                               th:checked="${rivalry.teamIds.contains(t.id)}">
-                        <label class="form-check-label" th:for="${'team' + t.id}" th:text="${t.name}">Team</label>
-                    </div>
-                </div>
-            </div>
+            <div th:replace="~{fragments/layout :: teamPicker(${allTeams}, ${rivalry.teamIds}, 'Teams in this rivalry')}"></div>
         </div>
         <button class="btn btn-primary" type="submit">Save</button>
-        <a class="btn btn-link" th:href="@{/rivalries}">Cancel</a>
+        <a class="btn btn-link" data-bs-dismiss="modal" th:href="@{/rivalries}">Cancel</a>
     </form>
+</div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

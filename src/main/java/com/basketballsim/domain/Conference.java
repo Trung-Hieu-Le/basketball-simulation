@@ -1,8 +1,11 @@
 package com.basketballsim.domain;
 
+/** Four conferences of three divisions each. Declaration order is the bracket order (left half, right half). */
 public enum Conference {
     EAST("East"),
-    WEST("West");
+    WEST("West"),
+    NORTH("North"),
+    SOUTH("South");
 
     private final String label;
 

@@ -5,6 +5,7 @@
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <div th:replace="~{fragments/layout :: flash}"></div>
 <main class="pp-main my-4 px-3 px-lg-4" style="max-width: 640px">
+<div id="form-content">
     <h1 class="h3 mb-3" th:text="${refereeId == null} ? 'New referee' : 'Edit referee'">Referee</h1>
     <form method="post" th:object="${referee}"
           th:action="${refereeId == null} ? @{/referees} : @{/referees/{id}(id=${refereeId})}">
@@ -14,9 +15,9 @@
             <div class="text-danger small" th:errors="*{name}"></div>
         </div>
         <div class="row g-3 mb-3">
-            <div class="col-4"><label class="form-label" for="color1">Color 1</label><input class="form-control" id="color1" th:field="*{color1}"><div class="text-danger small" th:errors="*{color1}"></div></div>
-            <div class="col-4"><label class="form-label" for="color2">Color 2</label><input class="form-control" id="color2" th:field="*{color2}"><div class="text-danger small" th:errors="*{color2}"></div></div>
-            <div class="col-4"><label class="form-label" for="color3">Color 3 (text)</label><input class="form-control" id="color3" th:field="*{color3}"><div class="text-danger small" th:errors="*{color3}"></div></div>
+            <div class="col-4"><label class="form-label" for="color1">Color 1</label><input type="color" class="form-control form-control-color w-100" id="color1" th:field="*{color1}"><div class="text-danger small" th:errors="*{color1}"></div></div>
+            <div class="col-4"><label class="form-label" for="color2">Color 2</label><input type="color" class="form-control form-control-color w-100" id="color2" th:field="*{color2}"><div class="text-danger small" th:errors="*{color2}"></div></div>
+            <div class="col-4"><label class="form-label" for="color3">Color 3 (text)</label><input type="color" class="form-control form-control-color w-100" id="color3" th:field="*{color3}"><div class="text-danger small" th:errors="*{color3}"></div></div>
             <div class="col-md-4">
                 <label class="form-label" for="shirtType">Shirt</label>
                 <select class="form-select" id="shirtType" th:field="*{shirtType}">
@@ -34,9 +35,10 @@
         </div>
         <div class="mt-4">
             <button class="btn btn-primary" type="submit">Save</button>
-            <a class="btn btn-link" th:href="@{/referees}">Cancel</a>
+            <a class="btn btn-link" data-bs-dismiss="modal" th:href="@{/referees}">Cancel</a>
         </div>
     </form>
+</div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

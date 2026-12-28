@@ -8,6 +8,7 @@ import com.basketballsim.domain.SeasonTeam;
 import com.basketballsim.domain.Series;
 import com.basketballsim.domain.SeriesGame;
 import com.basketballsim.domain.SeriesPhase;
+import com.basketballsim.domain.SeriesStage;
 import com.basketballsim.domain.Team;
 import com.basketballsim.repo.RefereeRepository;
 import com.basketballsim.repo.SeasonRepository;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,10 +45,11 @@ public class PostseasonService {
     private final RefereeRepository referees;
     private final RegularSeasonService regularSeason;
     private final MatchService matchService;
+    private final EloRatingService elo;
 
     public PostseasonService(SeasonRepository seasons, SeasonTeamRepository seasonTeams, SeriesRepository seriesRepo,
                              SeriesGameRepository seriesGames, RefereeRepository referees,
-                             RegularSeasonService regularSeason, MatchService matchService) {
+                             RegularSeasonService regularSeason, MatchService matchService, EloRatingService elo) {
         this.seasons = seasons;
         this.seasonTeams = seasonTeams;
         this.seriesRepo = seriesRepo;
@@ -54,15 +57,16 @@ public class PostseasonService {
         this.referees = referees;
         this.regularSeason = regularSeason;
         this.matchService = matchService;
+        this.elo = elo;
     }
 
     /** How many series and games a simulate call played. */
     public record Played(int series, int games) {
     }
 
-    /** Read model for the postseason page. {@code rounds} keys are labels such as "East – Conference Finals". */
-    public record View(Format format, Map<String, List<Series>> playIn, Map<String, List<Series>> rounds,
-                       Team champion) {
+    /** Read model for the postseason page: Play-In blocks (by conference) and the shared court bracket. */
+    public record View(Format format, Map<String, List<Series>> playIn, BracketView bracket, Team champion,
+                       Team runnerUp, Team thirdPlace, Team fourthPlace) {
     }
 
     // ---------------------------------------------------------------- start
@@ -75,6 +79,9 @@ public class PostseasonService {
         }
         Map<Conference, List<Team>> ranked = rankedTeamsByConference(seasonId);
         Format format = PostseasonPlanner.formatFor(ranked.get(Conference.EAST).size());
+        if (season.getType() != com.basketballsim.domain.SeasonType.LEAGUE) {
+            throw new IllegalStateException("Only a league season has a postseason.");
+        }
         if (format.playIn()) {
             for (Conference conference : Conference.values()) {
                 createPlayIn(season, conference, ranked.get(conference));
@@ -134,8 +141,15 @@ public class PostseasonService {
      * @param field seeds per conference (a power of two); seeds.get(conference).get(0) is seed 1
      */
     public void createBracket(Season season, SeriesPhase phase, int bestOf, int field, Map<Conference, List<Team>> seeds) {
+        seriesRepo.saveAll(buildBracket(season, phase, bestOf, field, seeds));
+    }
+
+    /** The series of a whole bracket (not saved): see {@link #createBracket}. Pure, so it can be tested without a database. */
+    static List<Series> buildBracket(Season season, SeriesPhase phase, int bestOf, int field,
+                                     Map<Conference, List<Team>> seeds) {
         int rounds = Integer.numberOfTrailingZeros(field);
         List<Integer> order = PostseasonPlanner.seedOrder(field);
+        int semiRound = rounds + 1;
         List<Series> created = new ArrayList<>();
         for (Conference conference : Conference.values()) {
             List<Team> teams = seeds.get(conference);
@@ -153,8 +167,14 @@ public class PostseasonService {
                 }
             }
         }
-        created.add(new Series(season, phase, null, rounds + 1, 1, bestOf));
-        seriesRepo.saveAll(created);
+        // cross-conference stage: two semifinals (EAST v WEST, NORTH v SOUTH), the Finals and the third-place game
+        for (int slot = 1; slot <= Conference.values().length / 2; slot++) {
+            created.add(new Series(season, phase, null, SeriesStage.SEMI, semiRound, slot, bestOf));
+        }
+        created.add(new Series(season, phase, null, SeriesStage.FINAL, semiRound + 1, PostseasonPlanner.FINAL_SLOT, bestOf));
+        created.add(new Series(season, phase, null, SeriesStage.THIRD, semiRound + 1,
+                PostseasonPlanner.THIRD_PLACE_SLOT, PostseasonPlanner.THIRD_PLACE_BEST_OF));
+        return created;
     }
 
     // ------------------------------------------------------------- simulate
@@ -173,10 +193,13 @@ public class PostseasonService {
 
     private Played run(Long seasonId, boolean singleRound) {
         Season season = lock(seasonId);
+        if (season.getType() != com.basketballsim.domain.SeasonType.LEAGUE) {
+            throw new IllegalStateException("Only a league season has a postseason.");
+        }
         if (season.getStatus() != SeasonStatus.PLAY_IN && season.getStatus() != SeasonStatus.PLAYOFFS) {
             throw new IllegalStateException("The postseason is not running.");
         }
-        List<Referee> pool = referees.findAllByOrderByNameAsc();
+        List<Referee> pool = referees.findAllByDeletedAtIsNullOrderByNameAsc();
         if (pool.isEmpty()) {
             throw new IllegalStateException("Add at least one referee first.");
         }
@@ -225,6 +248,7 @@ public class PostseasonService {
             SeriesGame game = new SeriesGame(series, gameNo, home, away, referee, random.nextLong());
             MatchService.Played result = matchService.simulate(home, away, referee.getId(), game.getSeed(), season.getMeta());
             game.markPlayed(result.result().getHomeScore(), result.result().getAwayScore(), result.result().getOvertimes());
+            elo.applyResult(home, away, game.getHomeScore(), game.getAwayScore());
             seriesGames.save(game);
             series.recordWin(game.winnerTeam());
             played++;
@@ -287,40 +311,53 @@ public class PostseasonService {
     }
 
     /**
-     * Moves the winners of finished series of {@code phase} into the series they feed (idempotent).
+     * Moves the winners of finished series of {@code phase} into the series they feed, and the semifinal losers into
+     * the third-place game (idempotent).
      *
-     * @param rank team id -> position in the ranking that decides home court in the Finals
-     * @return whether the Finals of this bracket is finished
+     * @param rank team id -> position in the ranking that decides home court across conferences
+     * @return whether the whole bracket (Finals and third-place game) is finished
      */
     static boolean advanceBracket(List<Series> all, SeriesPhase phase, Map<Long, Integer> rank) {
-        Series finals = all.stream()
-                .filter(s -> s.getPhase() == phase && s.getConference() == null)
-                .findFirst().orElseThrow(() -> new IllegalStateException("The Finals series is missing."));
+        Series finals = stageSeries(all, phase, SeriesStage.FINAL);
+        Series third = stageSeries(all, phase, SeriesStage.THIRD);
+        int conferenceRounds = all.stream()
+                .filter(s -> s.getPhase() == phase && s.getStage() == SeriesStage.CONFERENCE)
+                .mapToInt(Series::getRoundNo).max().orElse(0);
 
         for (Series series : all) {
-            if (series.getPhase() != phase || series.getConference() == null || !series.isComplete()) {
+            if (series.getPhase() != phase || !series.isComplete()) {
                 continue;
             }
-            boolean conferenceFinal = series.getRoundNo() == finals.getRoundNo() - 1;
-            if (conferenceFinal) {
-                place(finals, series, series.getConference() == Conference.EAST, rank);
-            } else {
-                Series next = find(all, phase, series.getConference(),
-                        series.getRoundNo() + 1, PostseasonPlanner.nextSlot(series.getSlot()));
-                place(next, series, PostseasonPlanner.feedsSlotA(series.getSlot()), rank);
+            if (series.getStage() == SeriesStage.CONFERENCE) {
+                if (series.getRoundNo() == conferenceRounds) {
+                    Series semi = find(all, phase, null, conferenceRounds + 1, PostseasonPlanner.semiSlot(series.getConference()));
+                    place(semi, series, series.getWinner(), PostseasonPlanner.semiFeedsSlotA(series.getConference()), rank);
+                } else {
+                    Series next = find(all, phase, series.getConference(),
+                            series.getRoundNo() + 1, PostseasonPlanner.nextSlot(series.getSlot()));
+                    place(next, series, series.getWinner(), PostseasonPlanner.feedsSlotA(series.getSlot()), rank);
+                }
+            } else if (series.getStage() == SeriesStage.SEMI) {
+                boolean slotA = series.getSlot() == 1;
+                place(finals, series, series.getWinner(), slotA, rank);
+                place(third, series, series.loser(), slotA, rank);
             }
         }
-        return finals.isComplete();
+        return finals.isComplete() && third.isComplete();
     }
 
-    /** Puts the winner of {@code from} into slot A or B of {@code target} (if still empty) and fixes home court. */
-    private static void place(Series target, Series from, boolean slotA, Map<Long, Integer> regularRank) {
-        Team winner = from.getWinner();
-        int seed = from.seedOf(winner);
+    private static Series stageSeries(List<Series> all, SeriesPhase phase, SeriesStage stage) {
+        return all.stream().filter(s -> s.getPhase() == phase && s.getStage() == stage).findFirst()
+                .orElseThrow(() -> new IllegalStateException("The " + stage + " series is missing."));
+    }
+
+    /** Puts {@code team} (a winner, or a semifinal loser) into slot A or B of {@code target} if still empty; fixes home court. */
+    private static void place(Series target, Series from, Team team, boolean slotA, Map<Long, Integer> regularRank) {
+        int seed = from.seedOf(team);
         if (slotA && target.getTeamA() == null) {
-            target.setTeamA(winner, seed);
+            target.setTeamA(team, seed);
         } else if (!slotA && target.getTeamB() == null) {
-            target.setTeamB(winner, seed);
+            target.setTeamB(team, seed);
         }
         if (target.isReady() && target.getHomeCourtTeam() == null) {
             target.setHomeCourtTeam(betterTeam(target, regularRank));
@@ -328,17 +365,17 @@ public class PostseasonService {
     }
 
     /**
-     * Home court. Inside a conference the better seed has it. In the Finals the two seeds come from different
-     * conferences and are not comparable, so the better regular-season record (rank index, 0 = best) decides.
+     * Home court. Inside a conference the better seed has it. In the cross-conference stages the two seeds come from
+     * different conferences and are not comparable, so the better record (rank index, 0 = best) decides.
      *
-     * @param regularRank team id -> position in the whole-league regular-season ranking
+     * @param regularRank team id -> position in the whole-league ranking
      */
     static Team betterTeam(Series series, Map<Long, Integer> regularRank) {
-        boolean finals = series.getConference() == null;
-        if (!finals && series.getSeedA() < series.getSeedB()) {
+        boolean crossConference = series.getConference() == null;
+        if (!crossConference && series.getSeedA() < series.getSeedB()) {
             return series.getTeamA();
         }
-        if (!finals && series.getSeedA() > series.getSeedB()) {
+        if (!crossConference && series.getSeedA() > series.getSeedB()) {
             return series.getTeamB();
         }
         return regularRank.get(series.getTeamA().getId()) <= regularRank.get(series.getTeamB().getId())
@@ -359,7 +396,7 @@ public class PostseasonService {
     @Transactional(readOnly = true)
     public View view(Long seasonId) {
         Season season = seasons.findById(seasonId).orElseThrow(() -> new NoSuchElementException("Season " + seasonId));
-        Format format = PostseasonPlanner.formatFor(season.getTeamCount() / SeasonService.CONFERENCES);
+        Format format = PostseasonPlanner.formatFor(SeasonService.teamsPerConference(season.getTeamCount()));
 
         List<Series> all = new ArrayList<>(seriesRepo.findBySeasonId(seasonId));
         all.sort(Comparator.comparingInt((Series s) -> s.getRoundNo())
@@ -367,34 +404,62 @@ public class PostseasonService {
                 .thenComparingInt(Series::getSlot));
 
         Map<String, List<Series>> playIn = new LinkedHashMap<>();
-        Map<String, List<Series>> rounds = new LinkedHashMap<>();
-        Team champion = null;
-        int conferenceRounds = format.conferenceRounds();
         for (Series s : all) {
-            if (s.getPhase() == SeriesPhase.CUP) {
-                continue; // the NBA Cup has its own page
-            }
             if (s.getPhase() == SeriesPhase.PLAY_IN) {
                 playIn.computeIfAbsent(s.getConference().getLabel() + " – Play-In", k -> new ArrayList<>()).add(s);
-            } else if (s.getConference() == null) {
-                rounds.computeIfAbsent("Finals", k -> new ArrayList<>()).add(s);
-                champion = s.getWinner();
-            } else {
-                rounds.computeIfAbsent(s.getConference().getLabel() + " – " + roundName(s.getRoundNo(), conferenceRounds),
-                        k -> new ArrayList<>()).add(s);
             }
         }
-        return new View(format, playIn, rounds, champion);
+        BracketView bracket = BracketView.build(all, SeriesPhase.PLAYOFFS, scoreText(seasonId), previewIds(seasonId));
+        Team champion = null;
+        Team runnerUp = null;
+        Team third = null;
+        Team fourth = null;
+        for (Series s : all) {
+            if (s.getPhase() != SeriesPhase.PLAYOFFS || !s.isComplete()) {
+                continue;
+            }
+            if (s.getStage() == SeriesStage.FINAL) {
+                champion = s.getWinner();
+                runnerUp = s.loser();
+            } else if (s.getStage() == SeriesStage.THIRD) {
+                third = s.getWinner();
+                fourth = s.loser();
+            }
+        }
+        return new View(format, playIn, bracket, champion, runnerUp, third, fourth);
     }
 
-    static String roundName(int round, int conferenceRounds) {
-        if (round == conferenceRounds) {
-            return "Conference Finals";
+    /** Id of the single played game of a best-of-1 series (what a card's hover preview shows), else null. */
+    Function<Series, Long> previewIds(Long seasonId) {
+        Map<Long, Long> single = new HashMap<>();
+        for (SeriesGame g : seriesGames.findBySeriesSeasonIdOrderBySeriesIdAscGameNoAsc(seasonId)) {
+            if (g.getSeries().getBestOf() == 1 && g.isPlayed()) {
+                single.put(g.getSeries().getId(), g.getId());
+            }
         }
-        if (round == conferenceRounds - 1) {
-            return "Conference Semifinals";
+        return series -> series.getBestOf() == 1 ? single.get(series.getId()) : null;
+    }
+
+    /** Series score "4–2" for a best-of series; the final score "98–91" (home first) for a single game. */
+    Function<Series, String> scoreText(Long seasonId) {
+        Map<Long, SeriesGame> single = new HashMap<>();
+        for (SeriesGame g : seriesGames.findBySeriesSeasonIdOrderBySeriesIdAscGameNoAsc(seasonId)) {
+            if (g.getSeries().getBestOf() == 1 && g.isPlayed()) {
+                single.put(g.getSeries().getId(), g);
+            }
         }
-        return round == 1 ? "First Round" : "Round " + round;
+        return series -> {
+            if (series.getBestOf() == 1) {
+                SeriesGame g = single.get(series.getId());
+                if (g == null) {
+                    return "";
+                }
+                return g.getHomeTeam().getId().equals(series.getTeamA().getId())
+                        ? g.getHomeScore() + "–" + g.getAwayScore()
+                        : g.getAwayScore() + "–" + g.getHomeScore(); // always from slot A's side, like the card
+            }
+            return series.getWinsA() + series.getWinsB() == 0 ? "" : series.getScoreText();
+        };
     }
 
     private Season lock(Long seasonId) {

@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -65,6 +66,14 @@ public class Referee {
     @Min(STAT_MIN) @Max(STAT_MAX)
     @Column(name = "technical_tendency", nullable = false)
     private int technicalTendency = 5;
+
+    /** Soft delete: set = hidden from the random-referee pool and pickers, still shown in history. */
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
 
     public MatchContext.RefereeStats toStats() {
         return new MatchContext.RefereeStats(strictness, advantage, consistency, technicalTendency);

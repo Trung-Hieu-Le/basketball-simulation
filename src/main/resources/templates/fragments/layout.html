@@ -26,8 +26,34 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-lg-auto">
                     <li class="nav-item"><a class="nav-link" th:classappend="${currentPath == '/'} ? 'active'" th:href="@{/}">Home</a></li>
-                    <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/seasons')} ? 'active'" th:href="@{/seasons}">Seasons</a></li>
-                    <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/statistics')} ? 'active'" th:href="@{/statistics}">Statistics</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" th:classappend="${#strings.startsWith(currentPath, '/seasons')} ? 'active'" href="#" data-bs-toggle="dropdown">League</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" th:href="@{/seasons(type='LEAGUE')}">Seasons</a></li>
+                            <li><a class="dropdown-item" th:href="@{/statistics(type='LEAGUE')}">All-time Statistics</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Cup</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" th:href="@{/seasons(type='CUP')}">Seasons</a></li>
+                            <li><a class="dropdown-item" th:href="@{/statistics(type='CUP')}">All-time Statistics</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Region</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" th:href="@{/seasons(type='REGION')}">Seasons</a></li>
+                            <li><a class="dropdown-item" th:href="@{/statistics(type='REGION')}">All-time Statistics</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" th:classappend="${#strings.startsWith(currentPath, '/statistics')} ? 'active'" href="#" data-bs-toggle="dropdown">Statistics</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" th:href="@{/statistics}">All types (all-time)</a></li>
+                            <li><a class="dropdown-item" th:href="@{/statistics/head-to-head}">Head to head</a></li>
+                        </ul>
+                    </li>
                     <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/guilds')} ? 'active'" th:href="@{/guilds}">Guilds</a></li>
                     <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/matches')} ? 'active'" th:href="@{/matches/quick}">Quick match</a></li>
                     <li class="pp-nav-sep d-none d-lg-block" aria-hidden="true"></li>
@@ -48,7 +74,35 @@
 <!-- Shirt badge: same markup/CSS as football-simulation (shirt.css copied unchanged). Colours are validated hex. -->
 <span th:fragment="badge(text, c1, c2, c3, shirt)" class="team-badge" th:classappend="${shirt.cssClass}"
       th:style="'--c1:' + ${c1} + ';--c2:' + ${c2} + ';--c3:' + ${c3}" th:text="${text}">TEAM</span>
-<div th:fragment="flash">
+<!-- Badge + name of a Team entity -->
+<th:block th:fragment="teamTag(t)"><span th:replace="~{fragments/layout :: badge(${t.name}, ${t.color1}, ${t.color2}, ${t.color3}, ${t.shirtType})}"></span><span class="badge text-bg-light border ms-1" th:if="${t.deletedAt != null}" title="This team was deleted (kept for the history)">deleted</span></th:block>
+<!-- Multi-select of teams with badges (same look as football's squad picker). Field name: teamIds.
+     teams: Team list, selected: List<Long>. Behaviour in static/js/picker.js -->
+<div th:fragment="teamPicker(teams, selected, label)" class="pp-picker">
+    <div class="pp-dock">
+        <div class="pp-dock-head"><span th:text="${label}">Selected</span><span class="pp-mono-pill pp-count">0 selected</span></div>
+        <div class="pp-dock-chips"></div>
+        <div class="pp-dock-foot"><span class="pp-hint"></span><button type="button" class="pp-clear">Clear all</button></div>
+    </div>
+    <div class="pp-filter-row">
+        <input type="search" class="form-control form-control-sm pp-search" placeholder="Filter teams by name…" autocomplete="off" aria-label="Filter teams by name">
+        <button type="button" class="pp-sort-btn" title="Toggle rating order">OVR ↓</button>
+    </div>
+    <div class="pp-pills" role="group" aria-label="Filter by region"></div>
+    <div class="pp-team-grid">
+        <label class="pp-team-card" th:each="t : ${teams}" th:for="${'pick-' + t.id}"
+               th:data-name="${#strings.toLowerCase(t.name)}" th:data-label="${t.name}"
+               th:data-region="${t.region != null} ? ${t.region.id} : 'none'"
+               th:data-region-label="${t.region != null} ? ${t.region.shortName} : '—'"
+               th:data-rating="${#numbers.formatDecimal(t.overall(), 1, 1, 'POINT')}" th:data-color="${t.color1}">
+            <input type="checkbox" name="teamIds" th:value="${t.id}" th:id="${'pick-' + t.id}" th:checked="${#lists.contains(selected, t.id)}">
+            <span th:replace="~{fragments/layout :: teamTag(${t})}"></span>
+            <span class="pp-meta"><span th:text="${t.region != null} ? ${t.region.shortName} : '—'">JP</span> · OVR <span th:text="${#numbers.formatDecimal(t.overall(), 1, 1)}">50.0</span><span th:if="${t.guild != null}" th:text="' · ' + ${t.guild.name}"></span></span>
+            <span class="pp-tick" aria-hidden="true"></span>
+        </label>
+    </div>
+</div>
+<div th:fragment="flash" id="flash">
     <div class="alert alert-success alert-dismissible fade show m-3 mb-0" role="alert" th:if="${message}">
         <span th:text="${message}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
@@ -65,7 +119,26 @@
             <span class="pp-mono">4 × 12' + OT · bonus after 4 fouls</span>
         </div>
     </div>
+    <div class="modal fade" id="form-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title h5" id="form-modal-title"></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body" id="form-modal-body"></div>
+        </div></div>
+    </div>
+    <div class="modal fade" id="confirm-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog"><form class="modal-content" method="post" id="confirm-form">
+            <div class="modal-header"><h2 class="modal-title h5">Please confirm</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body" id="confirm-text"></div>
+            <div class="modal-footer"><button type="button" class="btn btn-link" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-danger" id="confirm-submit">Delete</button></div>
+        </form></div>
+    </div>
     <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/js/picker.js}"></script>
+    <script th:src="@{/js/modal-form.js}"></script>
+    <script th:src="@{/js/match-preview.js}"></script>
 </footer>
 </body>
 </html>

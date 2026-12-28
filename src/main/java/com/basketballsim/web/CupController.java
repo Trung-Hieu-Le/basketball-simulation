@@ -3,12 +3,13 @@ package com.basketballsim.web;
 import com.basketballsim.domain.CupGame;
 import com.basketballsim.domain.CupStatus;
 import com.basketballsim.domain.Season;
-import com.basketballsim.domain.SeasonStatus;
+import com.basketballsim.domain.SeasonType;
 import com.basketballsim.repo.CupGameRepository;
 import com.basketballsim.repo.SeasonRepository;
 import com.basketballsim.service.CupPlanner;
 import com.basketballsim.service.CupService;
 import com.basketballsim.service.MatchService;
+import com.basketballsim.service.SeasonService;
 import java.util.NoSuchElementException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** NBA Cup of a season: group stage per division, then a single-game knockout. */
+/** A cup season: group stage per division, then a single-game knockout (shares the court bracket with the Playoffs). */
 @Controller
 @RequestMapping("/seasons/{id}")
 public class CupController {
@@ -31,27 +32,34 @@ public class CupController {
     private final CupGameRepository cupGames;
     private final CupService cup;
     private final MatchService matchService;
+    private final SeasonService seasonService;
 
     public CupController(SeasonRepository seasons, CupGameRepository cupGames, CupService cup,
-                         MatchService matchService) {
+                         MatchService matchService, SeasonService seasonService) {
+        this.seasonService = seasonService;
         this.seasons = seasons;
         this.cupGames = cupGames;
         this.cup = cup;
         this.matchService = matchService;
     }
 
-    /** @param round group-stage round to list (default: the first round with unplayed games, else the last) */
+    /**
+     * @param round group-stage round to list (default: the first round with unplayed games, else the last)
+     * @param game  id of a played group game to show in detail under the table
+     */
     @GetMapping("/cup")
-    public String show(@PathVariable Long id, @RequestParam(required = false) Integer round, Model model,
-                       RedirectAttributes flash) {
+    public String show(@PathVariable Long id, @RequestParam(required = false) Integer round,
+                       @RequestParam(required = false) Long game, Model model) {
         Season season = seasons.findById(id).orElseThrow(() -> new NotFound("Season " + id));
-        if (season.getStatus() == SeasonStatus.SETUP) {
-            flash.addFlashAttribute("error", "Generate the season's schedule before using the cup.");
+        if (season.getType() != SeasonType.CUP) {
             return "redirect:/seasons/" + id;
         }
         model.addAttribute("season", season);
         model.addAttribute("available", CupPlanner.isAvailable(season.getTeamCount()));
         model.addAttribute("view", cup.view(id));
+        if (season.getCupStatus() == CupStatus.NOT_STARTED) {
+            model.addAttribute("groups", seasonService.groupedTeams(id));
+        }
 
         if (season.getCupStatus() != CupStatus.NOT_STARTED) {
             int last = cupGames.lastRound(id);
@@ -62,6 +70,17 @@ public class CupController {
             model.addAttribute("lastRound", last);
             model.addAttribute("roundGames",
                     cupGames.findBySeasonIdAndRoundNoOrderByConferenceAscDivisionAscIdAsc(id, current));
+            if (game != null) {
+                CupGame g = cupGames.findById(game).orElseThrow(() -> new NotFound("Cup game " + game));
+                if (!g.getSeason().getId().equals(id) || !g.isPlayed()) {
+                    throw new NotFound("Cup game " + game);
+                }
+                MatchService.Detail detail = matchService.replay(g.getHomeTeam(), g.getAwayTeam(), g.getReferee(),
+                        g.getSeed(), season.getMeta(), g.getHomeScore(), g.getAwayScore(), g.getOvertimes());
+                model.addAttribute("detail", detail);
+                model.addAttribute("detailMissing", detail == null);
+                model.addAttribute("detailGameId", g.getId());
+            }
         }
         return "seasons/cup";
     }
@@ -71,7 +90,7 @@ public class CupController {
         requireSeason(id);
         try {
             cup.start(id);
-            flash.addFlashAttribute("message", "NBA Cup started: group stage.");
+            flash.addFlashAttribute("message", "Cup started: group stage.");
         } catch (IllegalStateException e) {
             flash.addFlashAttribute("error", e.getMessage());
         } catch (PessimisticLockingFailureException e) {
@@ -107,36 +126,26 @@ public class CupController {
         return "redirect:/seasons/" + id + "/cup";
     }
 
-    /** Detail of a played group game, replayed from its stored seed and referee. */
+    /** Old detail URL: the detail now lives on the cup page. */
     @GetMapping("/cup-games/{gameId}")
-    public String game(@PathVariable Long id, @PathVariable Long gameId, Model model, RedirectAttributes flash) {
+    public String game(@PathVariable Long id, @PathVariable Long gameId) {
         CupGame game = cupGames.findById(gameId).orElseThrow(() -> new NotFound("Cup game " + gameId));
         if (!game.getSeason().getId().equals(id)) {
             throw new NotFound("Cup game " + gameId);
         }
-        String back = "/seasons/" + id + "/cup?round=" + game.getRoundNo();
-        if (!game.isPlayed()) {
-            flash.addFlashAttribute("error", "This game has not been played yet.");
-            return "redirect:" + back;
+        return "redirect:/seasons/" + id + "/cup?round=" + game.getRoundNo() + "&game=" + gameId + "#game-detail";
+    }
+
+    /** Hover preview of a played group game (HTML fragment). */
+    @GetMapping("/cup-games/{gameId}/preview")
+    public String preview(@PathVariable Long id, @PathVariable Long gameId, Model model) {
+        CupGame g = cupGames.findById(gameId).orElseThrow(() -> new NotFound("Cup game " + gameId));
+        if (!g.getSeason().getId().equals(id) || !g.isPlayed()) {
+            throw new NotFound("Cup game " + gameId);
         }
-        MatchService.Played replay = matchService.simulate(
-                game.getHomeTeam(), game.getAwayTeam(), game.getReferee().getId(), game.getSeed(),
-                game.getSeason().getMeta());
-        if (replay.result().getHomeScore() != game.getHomeScore()
-                || replay.result().getAwayScore() != game.getAwayScore()
-                || replay.result().getOvertimes() != game.getOvertimes()) {
-            flash.addFlashAttribute("error", "A team's ratings, the referee's stats or a rivalry changed after this game was "
-                    + "played, so its detail can no longer be shown.");
-            return "redirect:" + back;
-        }
-        model.addAttribute("result", replay.result());
-        model.addAttribute("referee", replay.referee());
-        model.addAttribute("rivalryIntensity", replay.rivalryIntensity());
-        model.addAttribute("home", game.getHomeTeam());
-        model.addAttribute("away", game.getAwayTeam());
-        model.addAttribute("meta", game.getSeason().getMeta());
-        model.addAttribute("backUrl", back);
-        return "matches/result";
+        model.addAttribute("detail", matchService.replay(g.getHomeTeam(), g.getAwayTeam(), g.getReferee(), g.getSeed(),
+                g.getSeason().getMeta(), g.getHomeScore(), g.getAwayScore(), g.getOvertimes()));
+        return "fragments/match-preview :: preview";
     }
 
     private void requireSeason(Long id) {

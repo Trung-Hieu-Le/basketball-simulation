@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Region')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<main data-competition="region" class="container-fluid pp-main my-4 px-3 px-lg-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0"><span th:text="${season.name}">Region 1</span> <small class="badge bg-pp-region align-middle">Region</small></h1>
+        <span class="badge text-bg-secondary" th:text="${season.status}">SETUP</span>
+    </div>
+    <p>
+        <span class="badge text-bg-warning" th:text="${season.meta.displayName}">Balanced</span>
+        <span class="text-muted" th:text="${season.meta.description}">...</span>
+    </p>
+    <p class="text-muted">
+        <span th:text="${season.teamCount}">8</span> hand-picked teams, no qualifying stage. Seeds follow ELO at creation.
+        <span th:if="${view.plan().hasPlayIn()}">Seeds 1 to <span th:text="${view.plan().directSpots()}">2</span> go straight to the
+            bracket; the others play a single-game Play-In (best against worst) for the last
+            <span th:text="${#lists.size(view.plan().playInPairs())}">2</span> seat(s).</span>
+        Then a double-elimination bracket of <span th:text="${view.plan().bracketSize()}">8</span> teams: every game is a single
+        game; a team that loses in the Winner bracket drops to the Lower bracket, a second defeat there ends its run.
+        The Winner Final winner waits in the Grand Final for the Lower Final winner.
+    </p>
+
+    <th:block th:if="${view.top4().first() != null and season.status.name() == 'COMPLETED'}">
+        <div th:replace="~{fragments/podium :: podium(${view.top4().first()}, ${view.top4().second()}, ${view.top4().third()}, ${view.top4().fourth()})}"></div>
+    </th:block>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+        <form method="post" th:action="@{/seasons/{id}/region/start(id=${season.id})}" th:if="${season.status.name() == 'SETUP'}">
+            <button class="btn btn-primary" type="submit" th:disabled="${refereeCount == 0}">Start the season</button>
+            <span class="text-danger small ms-2" th:if="${refereeCount == 0}">Add a referee first.</span>
+        </form>
+        <th:block th:if="${season.status.name() == 'PLAY_IN' or season.status.name() == 'PLAYOFFS'}">
+            <form method="post" th:action="@{/seasons/{id}/region/simulate-round(id=${season.id})}">
+                <button class="btn btn-primary" type="submit">Simulate next round</button>
+            </form>
+            <form method="post" th:action="@{/seasons/{id}/region/simulate-all(id=${season.id})}"
+                  onsubmit="return confirm('Simulate the rest of the season?')">
+                <button class="btn btn-outline-primary" type="submit">Simulate all</button>
+            </form>
+        </th:block>
+        <a class="btn btn-outline-secondary" th:href="@{/statistics/seasons/{id}(id=${season.id})}">Statistics</a>
+        <a class="btn btn-link" th:href="@{/seasons(type='REGION')}">Back to region seasons</a>
+    </div>
+
+    <table class="table table-sm align-middle" th:if="${season.status.name() == 'SETUP'}" style="max-width: 640px">
+        <thead><tr><th>Seed</th><th>Team</th><th>ELO</th></tr></thead>
+        <tbody>
+        <tr th:each="st : ${seeded}">
+            <td th:text="${st.seed}">1</td>
+            <td><span th:replace="~{fragments/layout :: teamTag(${st.team})}"></span></td>
+            <td th:text="${st.team.elo}">1000</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <th:block th:if="${season.status.name() != 'SETUP'}">
+        <section class="bb-region-band" th:if="${!#lists.isEmpty(view.playIn())}">
+            <h2>Play-In</h2>
+            <div class="bb-region-cols">
+                <div class="bb-round" th:each="col : ${view.playIn()}">
+                    <div class="bb-round-label" th:text="${col.label()}">Play-In</div>
+                    <div class="bb-cards">
+                        <th:block th:each="c : ${col.cards()}"><div th:replace="~{fragments/court-bracket :: card(${c})}"></div></th:block>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="bb-region-band">
+            <h2>Winner bracket</h2>
+            <div class="bb-region-cols">
+                <div class="bb-round" th:each="col : ${view.winner()}">
+                    <div class="bb-round-label" th:text="${col.label()}">Winner R1</div>
+                    <div class="bb-cards">
+                        <th:block th:each="c : ${col.cards()}"><div th:replace="~{fragments/court-bracket :: card(${c})}"></div></th:block>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="bb-region-band">
+            <h2>Lower bracket</h2>
+            <div class="bb-region-cols">
+                <div class="bb-round" th:each="col : ${view.lower()}">
+                    <div class="bb-round-label" th:text="${col.label()}">Lower R1</div>
+                    <div class="bb-cards">
+                        <th:block th:each="c : ${col.cards()}"><div th:replace="~{fragments/court-bracket :: card(${c})}"></div></th:block>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="bb-region-band" th:if="${view.grandFinal() != null}">
+            <h2>Grand Final</h2>
+            <div class="bb-region-final">
+                <div th:replace="~{fragments/court-bracket :: card(${view.grandFinal()})}"></div>
+            </div>
+        </section>
+    </th:block>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

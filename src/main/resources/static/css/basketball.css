@@ -12,7 +12,21 @@
     --pp-accent: var(--pp-m-court);
     --pp-accent-soft: var(--pp-m-court-soft);
     --pp-accent-dark: var(--pp-m-court-dark);
+
+    /* Season type colours (same variable scheme as football's pitchpulse.css): League blue, Cup red, Region amber */
+    --pp-m-league: #0B7CE5; --pp-m-league-soft: #E1F0FF; --pp-m-league-dark: #075FB3;
+    --pp-m-cup: #D62839; --pp-m-cup-soft: #FFE3E6; --pp-m-cup-dark: #A01C2A;
+    --pp-m-region: #F2A900; --pp-m-region-soft: #FFF3CC; --pp-m-region-dark: #A87500;
 }
+/* A page of one season type sets data-competition on <main>; everything that uses --pp-accent follows it */
+[data-competition="league"], .pp-mode-league { --pp-accent: var(--pp-m-league); --pp-accent-soft: var(--pp-m-league-soft); --pp-accent-dark: var(--pp-m-league-dark); }
+[data-competition="cup"], .pp-mode-cup { --pp-accent: var(--pp-m-cup); --pp-accent-soft: var(--pp-m-cup-soft); --pp-accent-dark: var(--pp-m-cup-dark); }
+[data-competition="region"], .pp-mode-region { --pp-accent: var(--pp-m-region); --pp-accent-soft: var(--pp-m-region-soft); --pp-accent-dark: var(--pp-m-region-dark); }
+.badge.bg-pp-league { background-color: var(--pp-m-league-soft) !important; color: var(--pp-m-league-dark) !important; }
+.badge.bg-pp-cup { background-color: var(--pp-m-cup-soft) !important; color: var(--pp-m-cup-dark) !important; }
+.badge.bg-pp-region { background-color: var(--pp-m-region-soft) !important; color: var(--pp-m-region-dark) !important; }
+.btn-primary { --bs-btn-bg: var(--pp-accent); --bs-btn-border-color: var(--pp-accent); --bs-btn-hover-bg: var(--pp-accent-dark);
+    --bs-btn-hover-border-color: var(--pp-accent-dark); --bs-btn-active-bg: var(--pp-accent-dark); --bs-btn-active-border-color: var(--pp-accent-dark); }
 
 /* Team colour chips */
 .swatch {
@@ -41,3 +55,111 @@
     .bb-scoreboard { grid-template-columns: 1fr; text-align: center; }
     .bb-scoreboard .bb-team:last-child { text-align: center; }
 }
+
+/* ---------- Postseason highlighting (standings and cup groups) ---------- */
+:root {
+    --bb-qualified-bg: #d9f2e0;   /* straight into the playoffs / group winner */
+    --bb-playin-bg: #fff3cd;      /* Play-In spot / cup wild card */
+    --bb-tier-line: #6c757d;
+}
+.bb-standings tr.is-qualified > td { background: var(--bb-qualified-bg); }
+.bb-standings tr.is-playin > td { background: var(--bb-playin-bg); }
+.bb-standings tr.bb-tier-sep > td { padding: 0; border: 0; height: 0; }
+.bb-standings tr.bb-tier-sep hr { margin: 0; border-top: 2px dashed var(--bb-tier-line); opacity: .7; }
+.bb-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .85rem; margin-bottom: .75rem; }
+.bb-legend .chip { display: inline-block; width: 1rem; height: 1rem; border-radius: .25rem; vertical-align: -3px; margin-right: .3rem; border: 1px solid var(--pp-outline-variant); }
+.bb-tier-title { margin: 1.5rem 0 .5rem; padding-top: .75rem; }
+
+/* ---------- Final standings (Top 4) ---------- */
+.bb-podium { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; margin: 1rem 0 1.5rem; }
+.bb-podium .place { background: var(--pp-surface-lowest); border: 1px solid var(--pp-outline-variant); border-radius: .75rem;
+    padding: .75rem; text-align: center; box-shadow: var(--pp-shadow); }
+.bb-podium .place .medal { font-size: 1.6rem; line-height: 1; }
+.bb-podium .place .rank { font-size: .8rem; color: var(--pp-on-surface-variant); text-transform: uppercase; letter-spacing: .04em; }
+.bb-podium .place.first { border-top: 4px solid #f5b301; }
+.bb-podium .place.second { border-top: 4px solid #adb5bd; }
+.bb-podium .place.third { border-top: 4px solid #cd7f32; }
+.bb-podium .place.fourth { border-top: 4px solid #dee2e6; }
+@media (max-width: 767.98px) { .bb-podium { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Match detail: comparison bars ---------- */
+.bb-winner { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--pp-accent-dark); }
+.bb-compare-box { background: var(--pp-surface-lowest); border: 1px solid var(--pp-outline-variant); border-radius: .75rem; padding: .75rem 1rem; }
+.bb-compare-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+.bb-statrow { display: grid; grid-template-columns: 8rem 1fr 8rem; align-items: center; gap: .5rem; padding: .25rem 0; }
+.bb-statrow .bb-sv { font-variant-numeric: tabular-nums; font-size: .9rem; }
+.bb-statrow .bb-sv-r { text-align: right; }
+.bb-statrow .bb-sv.is-better { font-weight: 700; color: var(--pp-accent-dark); }
+.bb-statrow .bb-sm { display: block; }
+.bb-statrow .bb-sl { display: block; text-align: center; font-size: .75rem; color: var(--pp-on-surface-variant); }
+.bb-bar { display: flex; height: .5rem; border-radius: .25rem; overflow: hidden; background: #e9ecef; gap: 2px; }
+.bb-bar-h, .bb-bar-a { display: block; height: 100%; background: #adb5bd; }
+.bb-bar-h.is-better, .bb-bar-a.is-better { background: var(--pp-accent); }
+@media (max-width: 575.98px) { .bb-statrow { grid-template-columns: 5.5rem 1fr 5.5rem; } }
+
+/* ---------- Hover preview ---------- */
+.bb-preview { display: none; position: absolute; z-index: 1080; width: 22rem; max-width: 92vw; padding: .75rem;
+    background: var(--pp-surface-lowest, #fff); border: 1px solid var(--pp-outline-variant); border-radius: .75rem;
+    box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.2); pointer-events: none; }
+.bb-pv-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+.bb-pv-score { font-size: 1.25rem; white-space: nowrap; }
+.bb-pv-table { font-size: .8rem; }
+[data-preview-url] { cursor: help; }
+
+/* ---------- Court bracket (shared by Playoffs and Cup) ---------- */
+:root {
+    --bb-court-bg: #f6e3c4;
+    --bb-court-line: rgba(130, 70, 20, .45);
+    --bb-court-paint: rgba(232, 89, 12, .12);
+    --bb-card-bg: #ffffff;
+}
+.bb-court-wrap { overflow-x: auto; padding-bottom: .5rem; }
+.bb-court { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; min-width: 1500px;
+    padding: 1.25rem; background: var(--bb-court-bg); color: var(--bb-court-line); border-radius: 1rem; border: 2px solid var(--bb-court-line); }
+.bb-court-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.bb-court > .bb-half, .bb-court > .bb-centre { position: relative; z-index: 1; color: var(--pp-on-surface, #1b1b1f); }
+.bb-half { display: flex; align-items: stretch; gap: 1rem; }
+.bb-half.is-right { flex-direction: row; }
+.bb-trees { display: flex; flex-direction: column; gap: 1.25rem; flex: 1 1 auto; }
+.bb-tree { display: flex; flex-direction: column; flex: 1 1 0; }
+.bb-tree-name { font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: .8rem; margin-bottom: .25rem; color: var(--pp-accent-dark); }
+.bb-rounds { display: flex; gap: 1rem; flex: 1 1 auto; align-items: stretch; }
+.bb-tree.is-right .bb-rounds { flex-direction: row-reverse; }
+.bb-round { display: flex; flex-direction: column; min-width: 12.5rem; flex: 1 1 0; }
+.bb-round-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; text-align: center; margin-bottom: .25rem; color: var(--pp-on-surface-variant); }
+.bb-cards { display: flex; flex-direction: column; justify-content: space-around; flex: 1 1 auto; gap: .5rem; }
+.bb-semi-col { display: flex; flex-direction: column; justify-content: center; min-width: 12.5rem; }
+.bb-centre { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; min-width: 15rem; }
+.bb-circle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem;
+    width: 17rem; height: 17rem; border-radius: 50%; border: 3px solid var(--bb-court-line); background: var(--bb-court-paint); }
+.bb-circle .bb-card { width: 13rem; }
+.bb-final-title { font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pp-accent-dark); }
+.bb-third { width: 13rem; }
+.bb-card { position: relative; background: var(--bb-card-bg); border: 1px solid var(--pp-outline-variant); border-radius: .5rem;
+    padding: .35rem .5rem; box-shadow: 0 1px 3px rgba(0,0,0,.12); font-size: .85rem; }
+.bb-card.is-tbd { opacity: .65; }
+.bb-card::after { content: ""; position: absolute; top: 50%; right: -.75rem; width: .75rem; border-top: 2px solid var(--bb-court-line); }
+.bb-tree.is-right .bb-card::after { right: auto; left: -.75rem; }
+.bb-circle .bb-card::after, .bb-third .bb-card::after { display: none; }
+.bb-card-label { font-size: .65rem; text-transform: uppercase; color: var(--pp-on-surface-variant); margin-bottom: .15rem; }
+.bb-slot { display: flex; align-items: center; justify-content: space-between; padding: .1rem 0; }
+.bb-slot.is-winner { font-weight: 700; }
+.bb-slot.is-winner .team-badge { outline: 2px solid var(--pp-accent); outline-offset: 1px; }
+.bb-tbd { color: var(--pp-on-surface-variant); font-style: italic; }
+.bb-seed { color: var(--pp-on-surface-variant); margin-left: .25rem; }
+.bb-card-foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--pp-outline-variant); margin-top: .2rem; padding-top: .2rem; }
+.bb-card-score { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.bb-slot-team { display: inline-flex; align-items: center; }
+.bb-podium-wrap { margin-bottom: 1rem; }
+
+/* ---------- Region (double elimination) ---------- */
+.bb-region-band { margin-bottom: 1.25rem; padding: 1rem 1.25rem; background: var(--bb-court-bg); border: 2px solid var(--bb-court-line);
+    border-radius: 1rem; overflow-x: auto; }
+.bb-region-band > h2 { font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; color: var(--pp-accent-dark); margin-bottom: .5rem; }
+.bb-region-cols { display: flex; gap: 1rem; align-items: stretch; min-width: max-content; }
+.bb-region-cols .bb-round { flex: 0 0 13rem; }
+.bb-region-final { display: flex; justify-content: center; }
+.bb-region-final .bb-card { width: 15rem; }
+.bb-region-final .bb-card::after { display: none; }
+.bb-region-cols .bb-card:last-child::after { display: none; }

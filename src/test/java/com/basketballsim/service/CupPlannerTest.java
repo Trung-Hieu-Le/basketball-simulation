@@ -20,65 +20,78 @@ class CupPlannerTest {
 
     @Test
     void theCupNeedsTwoTeamsPerDivision() {
-        assertFalse(CupPlanner.isAvailable(6));
-        assertTrue(CupPlanner.isAvailable(12));
-        assertTrue(CupPlanner.isAvailable(60));
+        assertFalse(CupPlanner.isAvailable(12));
+        assertTrue(CupPlanner.isAvailable(24));
+        assertTrue(CupPlanner.isAvailable(84));
     }
 
     /**
-     * 12 teams: East divisions 1-3 own teams 1-2, 3-4, 5-6; West divisions own 7-8, 9-10, 11-12.
-     * Ranking (best first): 1 3 5 7 9 11 are the group winners (each ahead of its division mate), then the rest.
+     * 24 teams: every conference has 3 divisions of 2 teams. Team id = conference * 100 + division * 10 + (1|2), where
+     * the "1" team is ahead of its division mate. The ranking lists, best first, the "1" teams of divisions in the
+     * order given by {@code winnerOrder} and then the "2" teams in the same order.
      */
-    private static List<Row> twelveTeamRanking() {
+    private static List<Row> ranking() {
         List<Row> rows = new ArrayList<>();
-        rows.add(row(5, Conference.EAST, 3));   // best record overall
-        rows.add(row(1, Conference.EAST, 1));
-        rows.add(row(9, Conference.WEST, 2));
-        rows.add(row(2, Conference.EAST, 1));   // not a winner: 1 is ahead of it in its group
-        rows.add(row(3, Conference.EAST, 2));
-        rows.add(row(7, Conference.WEST, 1));
-        rows.add(row(4, Conference.EAST, 2));
-        rows.add(row(11, Conference.WEST, 3));
-        rows.add(row(10, Conference.WEST, 2));
-        rows.add(row(6, Conference.EAST, 3));
-        rows.add(row(8, Conference.WEST, 1));
-        rows.add(row(12, Conference.WEST, 3));
+        int[][] order = {{3, 1}, {1, 1}, {2, 1}}; // the division order inside a conference, by record
+        for (int mate = 1; mate <= 2; mate++) {
+            for (Conference c : Conference.values()) {
+                for (int[] d : order) {
+                    rows.add(row(c.ordinal() * 100L + d[0] * 10L + mate, c, d[0]));
+                }
+            }
+        }
         return rows;
     }
 
     @Test
     void everyGroupWinnerQualifiesPlusTheBestNonWinnerOfEachConference() {
-        Map<Conference, List<Long>> q = CupPlanner.qualifiers(twelveTeamRanking());
+        Map<Conference, List<Long>> q = CupPlanner.qualifiers(ranking());
 
-        // East winners 5, 1, 3 (in ranking order) + wild card 2 (best non-winner east)
-        assertEquals(List.of(5L, 1L, 2L, 3L), q.get(Conference.EAST));
-        // West winners 9, 7, 11 + wild card 10 (best non-winner west)
-        assertEquals(List.of(9L, 7L, 11L, 10L), q.get(Conference.WEST));
+        // EAST winners: division 3, 1, 2 in ranking order, wild card = best runner-up = division 3's "2" team
+        assertEquals(List.of(31L, 11L, 21L, 32L), q.get(Conference.EAST));
+        assertEquals(List.of(131L, 111L, 121L, 132L), q.get(Conference.WEST));
     }
 
     @Test
-    void eachConferenceSendsFourTeamsSeededByCupRecord() {
-        Map<Conference, List<Long>> q = CupPlanner.qualifiers(twelveTeamRanking());
+    void eachOfTheFourConferencesSendsExactlyFourTeams() {
+        Map<Conference, List<Long>> q = CupPlanner.qualifiers(ranking());
 
-        assertEquals(CupPlanner.KNOCKOUT_TEAMS_PER_CONFERENCE, q.get(Conference.EAST).size());
-        assertEquals(CupPlanner.KNOCKOUT_TEAMS_PER_CONFERENCE, q.get(Conference.WEST).size());
+        assertEquals(4, q.size());
+        for (Conference c : Conference.values()) {
+            assertEquals(CupPlanner.KNOCKOUT_TEAMS_PER_CONFERENCE, q.get(c).size(), c.name());
+        }
+    }
+
+    @Test
+    void qualifyReportsGroupWinnersAndOneWildCardPerConference() {
+        CupPlanner.Qualified q = CupPlanner.qualify(ranking());
+
+        assertEquals(12, q.groupWinners().size());
+        assertEquals(4, q.wildCards().size());
+        assertTrue(q.groupWinners().containsAll(List.of(31L, 11L, 21L)));
+        assertTrue(q.wildCards().contains(32L));
+        assertFalse(q.groupWinners().contains(32L));
     }
 
     @Test
     void aWildCardCanOutrankAGroupWinnerInTheSeeding() {
         List<Row> rows = new ArrayList<>();
+        // EAST: division 1's runner-up (id 2) is better than the winners of divisions 2 and 3
         rows.add(row(1, Conference.EAST, 1));
-        rows.add(row(2, Conference.EAST, 1));  // wild card, ranked 2nd east
-        rows.add(row(3, Conference.EAST, 2));  // winner of division 2
-        rows.add(row(4, Conference.EAST, 3));  // winner of division 3
-        rows.add(row(5, Conference.WEST, 1));
-        rows.add(row(6, Conference.WEST, 2));
-        rows.add(row(7, Conference.WEST, 3));
-        rows.add(row(8, Conference.WEST, 1));  // west wild card, last
+        rows.add(row(2, Conference.EAST, 1));
+        rows.add(row(3, Conference.EAST, 2));
+        rows.add(row(4, Conference.EAST, 3));
+        for (Conference c : List.of(Conference.WEST, Conference.NORTH, Conference.SOUTH)) {
+            long base = 100L * c.ordinal();
+            rows.add(row(base + 1, c, 1));
+            rows.add(row(base + 2, c, 2));
+            rows.add(row(base + 3, c, 3));
+            rows.add(row(base + 4, c, 1));
+        }
 
         Map<Conference, List<Long>> q = CupPlanner.qualifiers(rows);
 
         assertEquals(List.of(1L, 2L, 3L, 4L), q.get(Conference.EAST));
-        assertEquals(List.of(5L, 6L, 7L, 8L), q.get(Conference.WEST));
+        assertEquals(List.of(101L, 102L, 103L, 104L), q.get(Conference.WEST));
     }
 }

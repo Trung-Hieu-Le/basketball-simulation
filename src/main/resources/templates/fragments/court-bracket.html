@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- One series (Playoffs) or one game (Cup) as a bracket card. c: BracketView.Card -->
+<div th:fragment="card(c)" class="bb-card" th:classappend="${c.status == 'TBD'} ? 'is-tbd'"
+     th:data-preview-url="${c.previewGameId() != null} ? @{/seasons/{sid}/series-games/{gid}/preview(sid=${c.seasonId()}, gid=${c.previewGameId()})}">
+    <div class="bb-card-label" th:text="${c.label()}">Round</div>
+    <div class="bb-slot" th:classappend="${c.homeWon()} ? 'is-winner'">
+        <span th:if="${c.homeTeam() != null}" class="bb-slot-team">
+            <span th:replace="~{fragments/layout :: teamTag(${c.homeTeam()})}"></span>
+            <small class="bb-seed" th:if="${c.homeSeed() != null}" th:text="${'#' + c.homeSeed()}">#1</small>
+        </span>
+        <span th:if="${c.homeTeam() == null}" class="bb-tbd">TBD</span>
+    </div>
+    <div class="bb-slot" th:classappend="${c.awayWon()} ? 'is-winner'">
+        <span th:if="${c.awayTeam() != null}" class="bb-slot-team">
+            <span th:replace="~{fragments/layout :: teamTag(${c.awayTeam()})}"></span>
+            <small class="bb-seed" th:if="${c.awaySeed() != null}" th:text="${'#' + c.awaySeed()}">#8</small>
+        </span>
+        <span th:if="${c.awayTeam() == null}" class="bb-tbd">TBD</span>
+    </div>
+    <div class="bb-card-foot">
+        <span class="bb-card-score" th:text="${c.score() != ''} ? ${c.score()} : ${c.status == 'TBD' ? '' : 'vs'}">4–2</span>
+        <a th:if="${c.isReady()}" th:href="@{/seasons/{sid}/series/{id}(sid=${c.seasonId()}, id=${c.seriesId()})}">Detail →</a>
+    </div>
+</div>
+
+<!-- Round columns of one conference tree. rev = right half (columns drawn from the centre outwards). -->
+<div th:fragment="tree(tree, rev)" class="bb-tree" th:classappend="${rev} ? 'is-right'">
+    <div class="bb-tree-name" th:text="${tree.name()}">East</div>
+    <div class="bb-rounds">
+        <div class="bb-round" th:each="round : ${tree.rounds()}">
+            <div class="bb-round-label" th:text="${round.label()}">First Round</div>
+            <div class="bb-cards">
+                <th:block th:each="c : ${round.cards()}"><div th:replace="~{fragments/court-bracket :: card(${c})}"></div></th:block>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- The whole court: left half EAST above WEST, right half NORTH above SOUTH, Finals on the centre circle,
+     third-place game under it. Shared by the Playoffs and the Cup. b: BracketView -->
+<div th:fragment="bracket(b)" class="bb-court-wrap">
+    <div class="bb-court">
+        <svg class="bb-court-bg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="3">
+                <rect x="6" y="6" width="988" height="488" rx="6"/>
+                <line x1="500" y1="6" x2="500" y2="494"/>
+                <!-- left and right paint, free-throw circle and three-point arc -->
+                <rect x="6" y="170" width="190" height="160"/>
+                <circle cx="196" cy="250" r="60"/>
+                <path d="M6 60 H70 A230 230 0 0 1 70 440 H6"/>
+                <rect x="804" y="170" width="190" height="160"/>
+                <circle cx="804" cy="250" r="60"/>
+                <path d="M994 60 H930 A230 230 0 0 0 930 440 H994"/>
+            </g>
+        </svg>
+        <div class="bb-half">
+            <div class="bb-trees">
+                <th:block th:each="t : ${b.left()}"><div th:replace="~{fragments/court-bracket :: tree(${t}, false)}"></div></th:block>
+            </div>
+            <div class="bb-semi-col">
+                <div class="bb-round-label">Semifinal</div>
+                <th:block th:if="${#lists.size(b.semis()) gt 0}"><div th:replace="~{fragments/court-bracket :: card(${b.semis().get(0)})}"></div></th:block>
+            </div>
+        </div>
+        <div class="bb-centre">
+            <div class="bb-circle">
+                <div class="bb-final-title">Finals</div>
+                <th:block th:if="${b.finale() != null}"><div th:replace="~{fragments/court-bracket :: card(${b.finale()})}"></div></th:block>
+            </div>
+            <div class="bb-third" th:if="${b.thirdPlace() != null}">
+                <div th:replace="~{fragments/court-bracket :: card(${b.thirdPlace()})}"></div>
+            </div>
+        </div>
+        <div class="bb-half is-right">
+            <div class="bb-semi-col">
+                <div class="bb-round-label">Semifinal</div>
+                <th:block th:if="${#lists.size(b.semis()) gt 1}"><div th:replace="~{fragments/court-bracket :: card(${b.semis().get(1)})}"></div></th:block>
+            </div>
+            <div class="bb-trees">
+                <th:block th:each="t : ${b.right()}"><div th:replace="~{fragments/court-bracket :: tree(${t}, true)}"></div></th:block>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

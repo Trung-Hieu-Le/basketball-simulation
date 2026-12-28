@@ -3,7 +3,7 @@ package com.basketballsim.web;
 import com.basketballsim.domain.Referee;
 import com.basketballsim.repo.RefereeRepository;
 import jakarta.validation.Valid;
-import org.springframework.dao.DataIntegrityViolationException;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -24,10 +25,23 @@ public class RefereeController {
         this.referees = referees;
     }
 
+    /** @param show_deleted 1 = list only the deleted referees (each with a Restore button) */
     @GetMapping
-    public String index(Model model) {
-        model.addAttribute("referees", referees.findAllByOrderByNameAsc());
+    public String index(@RequestParam(name = "show_deleted", required = false) String showDeleted, Model model) {
+        boolean deleted = showDeleted != null && !showDeleted.isBlank() && !"0".equals(showDeleted);
+        model.addAttribute("showDeleted", deleted);
+        model.addAttribute("referees", deleted ? referees.findAllByDeletedAtIsNotNullOrderByNameAsc()
+                : referees.findAllByDeletedAtIsNullOrderByNameAsc());
         return "referees/index";
+    }
+
+    @PostMapping("/{id}/restore")
+    public String restore(@PathVariable Long id, RedirectAttributes flash) {
+        Referee referee = referees.findById(id).orElseThrow(() -> new NotFound("Referee " + id));
+        referee.setDeletedAt(null);
+        referees.save(referee);
+        flash.addFlashAttribute("message", "Referee restored.");
+        return "redirect:/referees?show_deleted=1";
     }
 
     @GetMapping("/new")
@@ -41,7 +55,7 @@ public class RefereeController {
     public String store(@Valid @ModelAttribute("referee") RefereeInput input, BindingResult errors,
                         Model model, RedirectAttributes flash) {
         if (input.getName() != null && referees.existsByNameIgnoreCase(input.getName().trim())) {
-            errors.rejectValue("name", "duplicate", "A referee with this name already exists");
+            errors.rejectValue("name", "duplicate", "A referee with this name already exists (if it is deleted, restore it from the Show deleted list)");
         }
         if (errors.hasErrors()) {
             model.addAttribute("refereeId", null);
@@ -81,12 +95,10 @@ public class RefereeController {
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes flash) {
-        try {
-            referees.deleteById(id);
-            flash.addFlashAttribute("message", "Referee deleted.");
-        } catch (DataIntegrityViolationException e) {
-            flash.addFlashAttribute("error", "This referee is assigned to season games and cannot be deleted.");
-        }
+        Referee referee = referees.findById(id).orElseThrow(() -> new NotFound("Referee " + id));
+        referee.setDeletedAt(LocalDateTime.now()); // soft delete: old games keep their referee
+        referees.save(referee);
+        flash.addFlashAttribute("message", "Referee deleted. It can be restored from the Show deleted list.");
         return "redirect:/referees";
     }
 }

@@ -7,29 +7,37 @@
 <main class="container-fluid pp-main my-4 px-3 px-lg-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0">Referees</h1>
-        <a class="btn btn-primary" th:href="@{/referees/new}">New referee</a>
+        <div class="d-flex align-items-center gap-3">
+            <form method="get" th:action="@{/referees}" class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="show-deleted" name="show_deleted" value="1"
+                       th:checked="${showDeleted}" onchange="this.form.submit()">
+                <label class="form-check-label" for="show-deleted">Show deleted</label>
+            </form>
+            <a class="btn btn-primary" th:href="@{/referees/new}" data-modal-form th:unless="${showDeleted}">New referee</a>
+        </div>
     </div>
     <p class="text-muted small">Stats are 0–10, 5 = neutral. Strictness: more fouls. Advantage: lets play go, fewer fouls.
         Consistency: low = random swing in fouls from match to match. Technical tendency: technical fouls (one free throw).</p>
     <table class="table align-middle">
-        <thead><tr><th>Name</th><th>Shirt</th><th>Strictness</th><th>Advantage</th><th>Consistency</th><th>Technical</th><th></th></tr></thead>
+        <thead><tr><th>Referee</th><th>Strictness</th><th>Advantage</th><th>Consistency</th><th>Technical</th><th></th></tr></thead>
         <tbody>
         <tr th:each="r : ${referees}">
-            <td th:text="${r.name}">Name</td>
-            <td><span th:replace="~{fragments/layout :: badge('REF', ${r.color1}, ${r.color2}, ${r.color3}, ${r.shirtType})}"></span></td>
+            <td><span th:replace="~{fragments/layout :: badge(${r.name}, ${r.color1}, ${r.color2}, ${r.color3}, ${r.shirtType})}"></span></td>
             <td th:text="${r.strictness}">5</td>
             <td th:text="${r.advantage}">5</td>
             <td th:text="${r.consistency}">5</td>
             <td th:text="${r.technicalTendency}">5</td>
             <td class="text-end text-nowrap">
-                <a class="btn btn-sm btn-outline-secondary" th:href="@{/referees/{id}/edit(id=${r.id})}">Edit</a>
-                <form class="d-inline" method="post" th:action="@{/referees/{id}/delete(id=${r.id})}"
-                      onsubmit="return confirm('Delete this referee?')">
-                    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                <th:block th:if="${!showDeleted}">
+                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/referees/{id}/edit(id=${r.id})}" data-modal-form>Edit</a>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-confirm th:data-action="@{/referees/{id}/delete(id=${r.id})}" data-message="Delete this referee? It can be restored later from Show deleted.">Delete</button>
+                </th:block>
+                <form th:if="${showDeleted}" method="post" th:action="@{/referees/{id}/restore(id=${r.id})}" class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-outline-success">Restore</button>
                 </form>
             </td>
         </tr>
-        <tr th:if="${#lists.isEmpty(referees)}"><td colspan="7" class="text-muted">No referees yet (matches then run with a neutral referee).</td></tr>
+        <tr th:if="${#lists.isEmpty(referees)}"><td colspan="6" class="text-muted" th:text="${showDeleted} ? 'No deleted referees.' : 'No referees yet (matches then run with a neutral referee).'">No referees yet.</td></tr>
         </tbody>
     </table>
 </main>

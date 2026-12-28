@@ -4,43 +4,90 @@
 <body>
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <div th:replace="~{fragments/layout :: flash}"></div>
-<main class="container-fluid pp-main my-4 px-3 px-lg-4">
+<main th:attr="data-competition=${overview.type() != null ? overview.type().slug : 'league'}" class="container-fluid pp-main my-4 px-3 px-lg-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 class="h3 mb-0">Statistics</h1>
-        <a class="btn btn-outline-primary" th:href="@{/statistics/head-to-head}">Head to head</a>
+        <h1 class="h3 mb-0">All-time Statistics
+            <small class="text-muted" th:text="${overview.type() != null} ? '· ' + ${overview.type().label} : '· all types'">· all types</small></h1>
+        <span class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/statistics}">All types</a>
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/statistics(type='LEAGUE')}">League</a>
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/statistics(type='CUP')}">Cup</a>
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/statistics(type='REGION')}">Region</a>
+            <a class="btn btn-outline-primary btn-sm" th:href="@{/statistics/head-to-head}">Head to head</a>
+        </span>
     </div>
+    <p class="text-muted small" th:if="${overview.type() == null}">League and Cup results are kept apart (the W/L table below sums their games); Region has its own page.</p>
 
-    <h2 class="h5 mt-3">Champions by season</h2>
+    <h2 class="h5 mt-3">Final standings by season (Top 4)</h2>
     <div class="table-responsive">
         <table class="table table-sm align-middle">
-            <thead><tr><th>Season</th><th>Champion</th><th>Runner-up</th><th>NBA Cup</th></tr></thead>
+            <thead><tr><th>Season</th><th>Type</th><th>🥇 1st</th><th>🥈 2nd</th><th>🥉 3rd</th><th>4th</th></tr></thead>
             <tbody>
             <tr th:each="c : ${overview.champions()}">
-                <td><a th:href="@{/seasons/{id}(id=${c.seasonId()})}" th:text="${c.seasonName()}">Season 1</a></td>
-                <td><strong th:text="${c.champion() != null} ? ${c.champion()} : '—'">Team</strong></td>
-                <td th:text="${c.runnerUp() != null} ? ${c.runnerUp()} : '—'">Team</td>
-                <td th:text="${c.cupChampion() != null} ? ${c.cupChampion()} : '—'">Team</td>
+                <td><a th:href="@{/statistics/seasons/{id}(id=${c.seasonId()})}" th:text="${c.seasonName()}">Season 1</a></td>
+                <td th:text="${c.type().label}">League</td>
+                <td><strong th:if="${c.first() != null}"><span th:replace="~{fragments/layout :: teamTag(${overview.teamsByName().get(c.first())})}"></span></strong></td>
+                <td><span th:if="${c.second() != null}"><span th:replace="~{fragments/layout :: teamTag(${overview.teamsByName().get(c.second())})}"></span></span></td>
+                <td><span th:if="${c.third() != null}"><span th:replace="~{fragments/layout :: teamTag(${overview.teamsByName().get(c.third())})}"></span></span><span th:if="${c.third() == null}">—</span></td>
+                <td><span th:if="${c.fourth() != null}"><span th:replace="~{fragments/layout :: teamTag(${overview.teamsByName().get(c.fourth())})}"></span></span><span th:if="${c.fourth() == null}">—</span></td>
             </tr>
             <tr th:if="${#lists.isEmpty(overview.champions())}">
-                <td colspan="4" class="text-muted">No finished Finals or Cup yet.</td>
+                <td colspan="6" class="text-muted">No finished season yet.</td>
             </tr>
             </tbody>
         </table>
     </div>
 
-    <h2 class="h5 mt-4">All-time team table <small class="text-muted">(regular season games)</small></h2>
+    <div class="row">
+        <div class="col-lg-6" th:if="${overview.type() != null ? overview.type().name() == 'LEAGUE' : true}">
+            <h2 class="h5 mt-4">Most decorated · League</h2>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>#</th><th>Team</th><th>🥇</th><th>🥈</th><th>🥉</th><th>4th</th></tr></thead>
+                <tbody>
+                <tr th:each="r, it : ${overview.leagueBoard()}">
+                    <td th:text="${it.count}">1</td>
+                    <td><span th:replace="~{fragments/layout :: teamTag(${overview.teamsById().get(r.team().id())})}"></span></td>
+                    <td th:text="${r.league().first()}">0</td><td th:text="${r.league().second()}">0</td>
+                    <td th:text="${r.league().third()}">0</td><td th:text="${r.league().fourth()}">0</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(overview.leagueBoard())}"><td colspan="6" class="text-muted">Nobody yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="col-lg-6" th:if="${overview.type() != null ? (overview.type().name() == 'CUP' or overview.type().name() == 'REGION') : true}">
+            <h2 class="h5 mt-4">Most decorated · <span th:text="${overview.type() != null and overview.type().name() == 'REGION' ? 'Region' : 'Cup'}">Cup</span></h2>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>#</th><th>Team</th><th>🥇</th><th>🥈</th><th>🥉</th><th>4th</th></tr></thead>
+                <tbody>
+                <tr th:each="r, it : ${overview.cupBoard()}">
+                    <td th:text="${it.count}">1</td>
+                    <td><span th:replace="~{fragments/layout :: teamTag(${overview.teamsById().get(r.team().id())})}"></span></td>
+                    <td th:text="${r.cup().first()}">0</td><td th:text="${r.cup().second()}">0</td>
+                    <td th:text="${r.cup().third()}">0</td><td th:text="${r.cup().fourth()}">0</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(overview.cupBoard())}"><td colspan="6" class="text-muted">Nobody yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <h2 class="h5 mt-4">All-time team table
+        <small class="text-muted" th:text="${overview.type() == null} ? '(league regular-season and cup group games)' : (${overview.type().name() == 'LEAGUE'} ? '(regular-season games)' : (${overview.type().name() == 'REGION'} ? '(region bracket games)' : '(cup group games)'))"></small></h2>
     <div class="table-responsive">
         <table class="table table-sm align-middle">
             <thead>
             <tr>
-                <th>Team</th><th>Guild</th><th>Seasons</th><th>W</th><th>L</th><th>Pct</th>
-                <th>PF</th><th>PA</th><th>Diff</th><th>Titles</th><th>Finals lost</th><th>Cups</th>
+                <th>Team</th><th>Guild</th><th>ELO</th><th>Seasons</th><th>W</th><th>L</th><th>Pct</th>
+                <th>PF</th><th>PA</th><th>Diff</th>
+                <th th:if="${overview.type() == null or overview.type().name() == 'LEAGUE'}" title="League: 1st / 2nd / 3rd / 4th">League 1-2-3-4</th>
+                <th th:if="${overview.type() == null or overview.type().name() == 'CUP' or overview.type().name() == 'REGION'}" title="Cup: 1st / 2nd / 3rd / 4th">Cup 1-2-3-4</th>
             </tr>
             </thead>
             <tbody>
             <tr th:each="r : ${overview.teams()}">
-                <td th:text="${r.team().name()}">Team</td>
+                <td><span th:replace="~{fragments/layout :: teamTag(${overview.teamsById().get(r.team().id())})}"></span></td>
                 <td th:text="${r.team().guildName() != null} ? ${r.team().guildName()} : '—'">Guild</td>
+                <td th:text="${overview.teamsById().get(r.team().id()).elo}">1000</td>
                 <td th:text="${r.seasons()}">0</td>
                 <td th:text="${r.wins()}">0</td>
                 <td th:text="${r.losses()}">0</td>
@@ -48,9 +95,10 @@
                 <td th:text="${r.pointsFor()}">0</td>
                 <td th:text="${r.pointsAgainst()}">0</td>
                 <td th:text="${r.diff()}">0</td>
-                <td th:text="${r.titles()}">0</td>
-                <td th:text="${r.finalsLost()}">0</td>
-                <td th:text="${r.cupTitles()}">0</td>
+                <td th:if="${overview.type() == null or overview.type().name() == 'LEAGUE'}"
+                    th:text="${r.league().first() + ' - ' + r.league().second() + ' - ' + r.league().third() + ' - ' + r.league().fourth()}">0 - 0 - 0 - 0</td>
+                <td th:if="${overview.type() == null or overview.type().name() == 'CUP' or overview.type().name() == 'REGION'}"
+                    th:text="${r.cup().first() + ' - ' + r.cup().second() + ' - ' + r.cup().third() + ' - ' + r.cup().fourth()}">0 - 0 - 0 - 0</td>
             </tr>
             <tr th:if="${#lists.isEmpty(overview.teams())}"><td colspan="12" class="text-muted">No teams.</td></tr>
             </tbody>
@@ -60,7 +108,7 @@
     <h2 class="h5 mt-4">Guilds <small class="text-muted">(sum of current members' records)</small></h2>
     <div class="table-responsive">
         <table class="table table-sm align-middle">
-            <thead><tr><th>Guild</th><th>Teams</th><th>W</th><th>L</th><th>Pct</th><th>Titles</th><th>Cups</th></tr></thead>
+            <thead><tr><th>Guild</th><th>Teams</th><th>W</th><th>L</th><th>Pct</th><th>League titles</th><th>Cup titles</th></tr></thead>
             <tbody>
             <tr th:each="g : ${overview.guilds()}">
                 <td th:text="${g.name()}">Guild</td>
