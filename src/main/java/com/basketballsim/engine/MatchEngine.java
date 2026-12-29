@@ -42,9 +42,9 @@ public final class MatchEngine {
     // ---- Turnovers ----
     public static final double TURNOVER_BASE = 0.125;
     /** turnover chance change per 100 points of the defence's perimeterDefense above 50 (kept small: it also guards the 3-point line) */
-    public static final double TURNOVER_DEFENCE_WEIGHT = 0.015;
+    public static final double TURNOVER_DEFENCE_WEIGHT = 0.005;
     /** turnover chance change per 100 points of the offence's ball-handling score (0.6 ballSecurity + 0.4 playmaking) below 50 */
-    public static final double TURNOVER_OFFENCE_WEIGHT = 0.10;
+    public static final double TURNOVER_OFFENCE_WEIGHT = 0.11;
     public static final double TURNOVER_MIN = 0.06;
     public static final double TURNOVER_MAX = 0.22;
 
@@ -55,10 +55,12 @@ public final class MatchEngine {
     public static final double THREE_SHARE_MAX = 0.60;
     public static final double TWO_MAKE_BASE = 0.505;
     public static final double THREE_MAKE_BASE = 0.355;
-    /** make chance change per 100 rating points of attack-minus-defence edge */
-    public static final double MAKE_RATING_WEIGHT = 0.10;
+    /** make chance change per 100 points of the attacking score above 50 (scoring/shooting + playmaking mix) */
+    public static final double MAKE_ATTACK_WEIGHT = 0.115;
+    /** make chance change per 100 points of the defending rating (perimeter or interior) above 50 */
+    public static final double MAKE_DEFENCE_WEIGHT = 0.095;
     /** share of the attacking rating that comes from playmaking (assists), the rest is scoring/shooting */
-    public static final double PLAYMAKING_SHARE = 0.20;
+    public static final double PLAYMAKING_SHARE = 0.18;
     public static final double MAKE_MIN = 0.25;
     public static final double MAKE_MAX = 0.75;
     /** small, symmetric: +/- this on make chance for the home side / away side */
@@ -212,7 +214,7 @@ public final class MatchEngine {
                 + PLAYMAKING_SHARE * o.playmaking();
         double defence = three ? d.perimeterDefense() : d.interiorDefense();
         double base = three ? THREE_MAKE_BASE : TWO_MAKE_BASE;
-        double chance = base + MAKE_RATING_WEIGHT * (attack - defence) / 100.0 + (off.home ? HOME_EDGE : -HOME_EDGE);
+        double chance = base + (MAKE_ATTACK_WEIGHT * (attack - 50) - MAKE_DEFENCE_WEIGHT * (defence - 50)) / 100.0 + (off.home ? HOME_EDGE : -HOME_EDGE);
         double accuracy = three ? ctx.meta().threePointAccuracy() : ctx.meta().twoPointAccuracy();
         return MatchContext.clamp(chance * accuracy, MAKE_MIN, MAKE_MAX);
     }

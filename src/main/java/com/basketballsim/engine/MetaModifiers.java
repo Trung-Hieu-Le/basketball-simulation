@@ -11,7 +11,7 @@ import java.util.Map;
  * things and lowers 2-3 things so that none is simply better.
  *
  * <p>Notes: {@code pace} is applied as a whole number of possessions per period ({@code round(25 x pace)}), so
- * 1.10 and 1.12 both give 28; and the multipliers are applied after the engine's own clamps, so a derived chance can
+ * 1.05 gives 26 and 1.06 gives 27; and the multipliers are applied after the engine's own clamps, so a derived chance can
  * slightly exceed that clamp's max (except the 3-point share, which is clamped again).
  */
 public record MetaModifiers(
@@ -36,19 +36,19 @@ public record MetaModifiers(
     static {
         TABLE.put(SeasonMeta.BALANCED, NEUTRAL);
         // up: pace, 3-point rate | down: offensive rebounds, foul rate
-        TABLE.put(SeasonMeta.PACE_AND_SPACE, new MetaModifiers(1.10, 1.15, 1.00, 1.00, 1.00, 0.90, 0.95));
+        TABLE.put(SeasonMeta.PACE_AND_SPACE, new MetaModifiers(1.05, 1.075, 1.00, 1.00, 1.00, 0.95, 0.975));
         // up: 3-point rate, 3-point accuracy | down: 2-point accuracy, offensive rebounds, foul rate
-        TABLE.put(SeasonMeta.THREE_POINT_HEAVY, new MetaModifiers(1.00, 1.25, 1.03, 0.97, 1.00, 0.92, 0.92));
+        TABLE.put(SeasonMeta.THREE_POINT_HEAVY, new MetaModifiers(1.00, 1.125, 1.015, 0.985, 1.00, 0.96, 0.96));
         // up: 2-point accuracy, offensive rebounds, foul rate | down: 3-point rate, pace
-        TABLE.put(SeasonMeta.INSIDE_PAINT, new MetaModifiers(0.95, 0.80, 1.00, 1.04, 1.00, 1.12, 1.12));
+        TABLE.put(SeasonMeta.INSIDE_PAINT, new MetaModifiers(0.975, 0.90, 1.00, 1.02, 1.00, 1.06, 1.06));
         // up: turnover rate, offensive rebounds | down: pace, 3-point rate, 3-point accuracy
-        TABLE.put(SeasonMeta.DEFENSIVE_GRIND, new MetaModifiers(0.92, 0.92, 0.98, 1.00, 1.08, 1.08, 1.00));
+        TABLE.put(SeasonMeta.DEFENSIVE_GRIND, new MetaModifiers(0.96, 0.96, 0.99, 1.00, 1.04, 1.04, 1.00));
         // up: pace, 2-point accuracy, turnover rate | down: offensive rebounds, foul rate
-        TABLE.put(SeasonMeta.TRANSITION, new MetaModifiers(1.12, 1.00, 1.00, 1.03, 1.12, 0.88, 0.95));
+        TABLE.put(SeasonMeta.TRANSITION, new MetaModifiers(1.06, 1.00, 1.00, 1.015, 1.06, 0.94, 0.975));
         // up: 2- and 3-point accuracy | down: turnover rate, pace, foul rate
-        TABLE.put(SeasonMeta.BALL_MOVEMENT, new MetaModifiers(0.95, 1.00, 1.03, 1.02, 0.85, 1.00, 0.95));
+        TABLE.put(SeasonMeta.BALL_MOVEMENT, new MetaModifiers(0.975, 1.00, 1.015, 1.01, 0.925, 1.00, 0.975));
         // up: foul rate, offensive rebounds, turnover rate | down: pace, 3-point accuracy
-        TABLE.put(SeasonMeta.PHYSICAL, new MetaModifiers(0.95, 1.00, 0.97, 1.00, 1.05, 1.10, 1.20));
+        TABLE.put(SeasonMeta.PHYSICAL, new MetaModifiers(0.975, 1.00, 0.985, 1.00, 1.025, 1.05, 1.10));
     }
 
     /** Fails fast (also when the class loads) on a factor outside [MIN_FACTOR, MAX_FACTOR] instead of hiding a typo. */
