@@ -15,7 +15,6 @@ import com.basketballsim.repo.SeasonRepository;
 import com.basketballsim.repo.SeasonTeamRepository;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -198,9 +197,8 @@ public class RegularSeasonService {
     @Transactional(readOnly = true)
     public Map<String, List<StandingsCalculator.Row>> standings(Long seasonId) {
         List<StandingsCalculator.Row> rows = new ArrayList<>(ranking(seasonId));
-        // stable sort: group order (conference, division); rank order inside a group is kept
-        rows.sort(Comparator.comparing(StandingsCalculator.Row::conference)
-                .thenComparingInt(StandingsCalculator.Row::division));
+        // stable sort: group order (division, then conference: Division 1 of the 4 conferences first); rank order inside a group is kept
+        rows.sort(SeasonService.byDivisionThenConference(StandingsCalculator.Row::conference, StandingsCalculator.Row::division));
         Map<String, List<StandingsCalculator.Row>> grouped = new LinkedHashMap<>();
         for (StandingsCalculator.Row r : rows) {
             String key = SeasonService.groupLabel(r.conference(), r.division());

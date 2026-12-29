@@ -35,13 +35,16 @@ public final class MatchEngine {
     public static final double SHOOTING_FOUL_THREE = 0.03;
     public static final double TECHNICAL_FOUL_BASE = 0.004;
     /** foul chance x (1 + this x (50 - defence discipline) / 50) */
-    public static final double DISCIPLINE_FOUL_WEIGHT = 0.5;
+    public static final double DISCIPLINE_FOUL_WEIGHT = 0.33;
     public static final double MIN_DISCIPLINE_FACTOR = 0.5;
     public static final double MAX_DISCIPLINE_FACTOR = 1.5;
 
     // ---- Turnovers ----
     public static final double TURNOVER_BASE = 0.125;
-    public static final double TURNOVER_RATING_WEIGHT = 0.04;
+    /** turnover chance change per 100 points of the defence's perimeterDefense above 50 (kept small: it also guards the 3-point line) */
+    public static final double TURNOVER_DEFENCE_WEIGHT = 0.015;
+    /** turnover chance change per 100 points of the offence's ball-handling score (0.6 ballSecurity + 0.4 playmaking) below 50 */
+    public static final double TURNOVER_OFFENCE_WEIGHT = 0.10;
     public static final double TURNOVER_MIN = 0.06;
     public static final double TURNOVER_MAX = 0.22;
 
@@ -69,7 +72,7 @@ public final class MatchEngine {
 
     // ---- Rebounds ----
     public static final double OFFENSIVE_REBOUND_BASE = 0.215;
-    public static final double OFFENSIVE_REBOUND_WEIGHT = 0.07;
+    public static final double OFFENSIVE_REBOUND_WEIGHT = 0.09;
     public static final double OFFENSIVE_REBOUND_MIN = 0.12;
     public static final double OFFENSIVE_REBOUND_MAX = 0.45;
 
@@ -150,8 +153,8 @@ public final class MatchEngine {
         TeamRatings d = def.ratings;
 
         double turnover = MatchContext.clamp(
-                TURNOVER_BASE + TURNOVER_RATING_WEIGHT
-                        * (d.perimeterDefense() - (0.6 * o.ballSecurity() + 0.4 * o.playmaking())) / 100.0,
+                TURNOVER_BASE + (TURNOVER_DEFENCE_WEIGHT * (d.perimeterDefense() - 50)
+                        - TURNOVER_OFFENCE_WEIGHT * (0.6 * o.ballSecurity() + 0.4 * o.playmaking() - 50)) / 100.0,
                 TURNOVER_MIN, TURNOVER_MAX) * ctx.meta().turnoverRate() * ctx.turnoverFactor();
         if (rng.nextDouble() < turnover) {
             off.box.turnovers++;

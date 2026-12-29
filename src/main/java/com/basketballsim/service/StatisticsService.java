@@ -72,6 +72,11 @@ public class StatisticsService {
         this.seriesGames = seriesGames;
     }
 
+    /** Whether at least one season of this type exists (lets a page skip the queries of an empty section). */
+    public boolean hasSeasons(SeasonType type) {
+        return seasons.existsByType(type);
+    }
+
     /** @param type LEAGUE, CUP, or null for every type (League and Cup results stay in separate columns) */
     public Overview overview(SeasonType type) {
         List<Team> allTeams = teams.findAllByOrderByNameAsc();

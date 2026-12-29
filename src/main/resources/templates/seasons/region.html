@@ -53,39 +53,59 @@
     </table>
 
     <th:block th:if="${season.status.name() != 'SETUP'}">
+        <!-- Play-In: a grid of cards, collapsible (open while it is being played, folded once the bracket is seeded) -->
         <section class="bb-region-band" th:if="${!#lists.isEmpty(view.playIn())}">
-            <h2>Play-In</h2>
-            <div class="bb-region-cols">
-                <div class="bb-round" th:each="col : ${view.playIn()}">
-                    <div class="bb-round-label" th:text="${col.label()}">Play-In</div>
-                    <div class="bb-cards">
+            <div class="bb-section-head">
+                <h2>Play-In</h2>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#playInSection"
+                        th:attr="aria-expanded=${season.status.name() == 'PLAY_IN'}" data-label-show="Show Play-In" data-label-hide="Hide Play-In">Hide Play-In</button>
+            </div>
+            <div id="playInSection" class="collapse" th:classappend="${season.status.name() == 'PLAY_IN'} ? 'show'">
+                <div class="bb-playin-grid">
+                    <th:block th:each="col : ${view.playIn()}">
                         <th:block th:each="c : ${col.cards()}"><div th:replace="~{fragments/court-bracket :: card(${c})}"></div></th:block>
-                    </div>
+                    </th:block>
                 </div>
             </div>
         </section>
-        <section class="bb-region-band">
-            <h2>Winner bracket</h2>
-            <div class="bb-region-cols">
+
+        <!-- Winner and Lower bracket on tabs, never both at once -->
+        <ul class="nav pp-nav-tabs bb-region-tabs" role="tablist" th:attr="data-tab-store='region-' + ${season.id}">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="winner-tab" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#winner-bracket"
+                        aria-controls="winner-bracket" aria-selected="true">Winner bracket</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="lower-tab" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#lower-bracket"
+                        aria-controls="lower-bracket" aria-selected="false">Lower bracket</button>
+            </li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="winner-bracket" role="tabpanel" aria-labelledby="winner-tab" tabindex="0">
+                <section class="bb-region-band">
+                    <div class="bb-region-cols">
                 <div class="bb-round" th:each="col : ${view.winner()}">
                     <div class="bb-round-label" th:text="${col.label()}">Winner R1</div>
                     <div class="bb-cards">
                         <th:block th:each="c : ${col.cards()}"><div th:replace="~{fragments/court-bracket :: card(${c})}"></div></th:block>
                     </div>
                 </div>
+                    </div>
+                </section>
             </div>
-        </section>
-        <section class="bb-region-band">
-            <h2>Lower bracket</h2>
-            <div class="bb-region-cols">
+            <div class="tab-pane fade" id="lower-bracket" role="tabpanel" aria-labelledby="lower-tab" tabindex="0">
+                <section class="bb-region-band">
+                    <div class="bb-region-cols">
                 <div class="bb-round" th:each="col : ${view.lower()}">
                     <div class="bb-round-label" th:text="${col.label()}">Lower R1</div>
                     <div class="bb-cards">
                         <th:block th:each="c : ${col.cards()}"><div th:replace="~{fragments/court-bracket :: card(${c})}"></div></th:block>
                     </div>
                 </div>
+                    </div>
+                </section>
             </div>
-        </section>
+        </div>
         <section class="bb-region-band" th:if="${view.grandFinal() != null}">
             <h2>Grand Final</h2>
             <div class="bb-region-final">

@@ -35,7 +35,12 @@
 
     <!-- Tier 1: Play-In -->
     <th:block th:if="${!#maps.isEmpty(view.playIn())}">
-        <h2 class="h5 bb-tier-title">Play-In</h2>
+        <div class="bb-section-head bb-tier-title">
+            <h2 class="h5">Play-In</h2>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#playInSection"
+                    th:attr="aria-expanded=${season.status.name() == 'PLAY_IN'}" data-label-show="Show Play-In" data-label-hide="Hide Play-In">Hide Play-In</button>
+        </div>
+        <div id="playInSection" class="collapse" th:classappend="${season.status.name() == 'PLAY_IN'} ? 'show'">
         <div class="row g-3">
             <div class="col-md-6 col-xl-3" th:each="entry : ${view.playIn()}">
                 <div class="card h-100">
@@ -45,6 +50,7 @@
                     </div>
                 </div>
             </div>
+        </div>
         </div>
         <hr class="my-4">
     </th:block>

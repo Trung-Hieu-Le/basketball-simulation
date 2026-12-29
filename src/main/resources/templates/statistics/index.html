@@ -16,10 +16,10 @@
             <a class="btn btn-outline-primary btn-sm" th:href="@{/statistics/head-to-head}">Head to head</a>
         </span>
     </div>
-    <p class="text-muted small" th:if="${overview.type() == null}">League and Cup results are kept apart (the W/L table below sums their games); Region has its own page.</p>
+    <p class="text-muted small" th:if="${overview.type() == null}">League and Cup results are kept apart (the W/L table below sums their games); Region has its own section below.</p>
 
     <h2 class="h5 mt-3">Final standings by season (Top 4)</h2>
-    <div class="table-responsive">
+    <div class="table-responsive bb-scroll">
         <table class="table table-sm align-middle">
             <thead><tr><th>Season</th><th>Type</th><th>🥇 1st</th><th>🥈 2nd</th><th>🥉 3rd</th><th>4th</th></tr></thead>
             <tbody>
@@ -73,7 +73,7 @@
 
     <h2 class="h5 mt-4">All-time team table
         <small class="text-muted" th:text="${overview.type() == null} ? '(league regular-season and cup group games)' : (${overview.type().name() == 'LEAGUE'} ? '(regular-season games)' : (${overview.type().name() == 'REGION'} ? '(region bracket games)' : '(cup group games)'))"></small></h2>
-    <div class="table-responsive">
+    <div class="table-responsive bb-scroll">
         <table class="table table-sm align-middle">
             <thead>
             <tr>
@@ -105,8 +105,67 @@
         </table>
     </div>
 
+    <!-- Region: only on the "all types" page (the Region filter shows the same data in the tables above) -->
+    <th:block th:if="${overview.type() == null and regionOverview != null}">
+        <h2 class="h5 mt-4">Region <span class="badge bg-pp-region align-middle">Region</span>
+            <small class="text-muted">(bracket games, kept apart from League and Cup)</small></h2>
+        <div class="row">
+            <div class="col-lg-6">
+                <h3 class="h6">Final standings by season (Top 4)</h3>
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>Season</th><th>🥇 1st</th><th>🥈 2nd</th><th>🥉 3rd</th><th>4th</th></tr></thead>
+                    <tbody>
+                    <tr th:each="c : ${regionOverview.champions()}">
+                        <td><a th:href="@{/statistics/seasons/{id}(id=${c.seasonId()})}" th:text="${c.seasonName()}">Region 1</a></td>
+                        <td><strong th:if="${c.first() != null}"><span th:replace="~{fragments/layout :: teamTag(${regionOverview.teamsByName().get(c.first())})}"></span></strong></td>
+                        <td><span th:if="${c.second() != null}"><span th:replace="~{fragments/layout :: teamTag(${regionOverview.teamsByName().get(c.second())})}"></span></span></td>
+                        <td><span th:if="${c.third() != null}"><span th:replace="~{fragments/layout :: teamTag(${regionOverview.teamsByName().get(c.third())})}"></span></span><span th:if="${c.third() == null}">—</span></td>
+                        <td><span th:if="${c.fourth() != null}"><span th:replace="~{fragments/layout :: teamTag(${regionOverview.teamsByName().get(c.fourth())})}"></span></span><span th:if="${c.fourth() == null}">—</span></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(regionOverview.champions())}"><td colspan="5" class="text-muted">No finished region season yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="col-lg-6">
+                <h3 class="h6">Most decorated · Region</h3>
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>#</th><th>Team</th><th>🥇</th><th>🥈</th><th>🥉</th><th>4th</th></tr></thead>
+                    <tbody>
+                    <tr th:each="r, it : ${regionOverview.cupBoard()}">
+                        <td th:text="${it.count}">1</td>
+                        <td><span th:replace="~{fragments/layout :: teamTag(${regionOverview.teamsById().get(r.team().id())})}"></span></td>
+                        <td th:text="${r.cup().first()}">0</td><td th:text="${r.cup().second()}">0</td>
+                        <td th:text="${r.cup().third()}">0</td><td th:text="${r.cup().fourth()}">0</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(regionOverview.cupBoard())}"><td colspan="6" class="text-muted">Nobody yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <h3 class="h6">All-time Region team table</h3>
+        <div class="table-responsive bb-scroll">
+            <table class="table table-sm align-middle" data-sortable>
+                <thead><tr><th>Team</th><th>Seasons</th><th>W</th><th>L</th><th>Pct</th><th>PF</th><th>PA</th><th>Diff</th><th data-nosort>Region 1-2-3-4</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${regionTeams}">
+                    <td><span th:replace="~{fragments/layout :: teamTag(${regionOverview.teamsById().get(r.team().id())})}"></span></td>
+                    <td th:text="${r.seasons()}">0</td>
+                    <td th:text="${r.wins()}">0</td>
+                    <td th:text="${r.losses()}">0</td>
+                    <td th:text="${#numbers.formatDecimal(r.pct(), 1, 3, 'POINT')}">0.000</td>
+                    <td th:text="${r.pointsFor()}">0</td>
+                    <td th:text="${r.pointsAgainst()}">0</td>
+                    <td th:text="${r.diff()}">0</td>
+                    <td th:text="${r.cup().first() + ' - ' + r.cup().second() + ' - ' + r.cup().third() + ' - ' + r.cup().fourth()}">0 - 0 - 0 - 0</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(regionTeams)}"><td colspan="9" class="text-muted">No region games yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+
     <h2 class="h5 mt-4">Guilds <small class="text-muted">(sum of current members' records; a team in several guilds counts in each)</small></h2>
-    <div class="table-responsive">
+    <div class="table-responsive bb-scroll">
         <table class="table table-sm align-middle">
             <thead><tr><th>Guild</th><th>Teams</th><th>W</th><th>L</th><th>Pct</th><th>League titles</th><th>Cup titles</th></tr></thead>
             <tbody>

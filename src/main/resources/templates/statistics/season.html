@@ -37,7 +37,7 @@
     </th:block>
 
     <h2 class="h5" th:text="${stats.season().type.name() == 'CUP'} ? 'Group stage table' : (${stats.season().type.name() == 'REGION'} ? 'Bracket record' : 'Regular season table')">Regular season table</h2>
-    <div class="table-responsive">
+    <div class="table-responsive bb-scroll">
         <table class="table table-sm align-middle">
             <thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>PCT</th><th>PF</th><th>PA</th><th>PPG</th><th>OPPG</th><th>DIFF</th><th>Top 4</th></tr></thead>
             <tbody>

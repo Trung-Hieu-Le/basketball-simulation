@@ -10,16 +10,16 @@ public final class MatchContext {
     // ---- Referee: effect at stat 10 (stat 0 = opposite sign, stat 5 = none) ----
 
     /** foul chance: strict referee = more fouls */
-    public static final double STRICTNESS_FOUL = 0.10;
+    public static final double STRICTNESS_FOUL = 0.05;
 
     /** foul chance: referee who lets play go = fewer fouls (applied with a minus sign) */
-    public static final double ADVANTAGE_FOUL = 0.06;
+    public static final double ADVANTAGE_FOUL = 0.03;
 
     /** foul chance: random per-match swing at consistency 0 (shrinks to 0 at consistency 10) */
-    public static final double CONSISTENCY_FOUL_SWING = 0.06;
+    public static final double CONSISTENCY_FOUL_SWING = 0.03;
 
     /** technical-foul chance: referee quick to whistle technicals */
-    public static final double TECHNICAL_TENDENCY = 0.5;
+    public static final double TECHNICAL_TENDENCY = 0.25;
 
     // ---- Rivalry: effect at full intensity (scaled linearly by intensity 0..1; both teams get the same effect) ----
 
@@ -30,10 +30,10 @@ public final class MatchContext {
     public static final double RIVALRY_TURNOVER = 0.03;
 
     // ---- Clamps ----
-    public static final double MIN_FOUL_FACTOR = 0.75;
-    public static final double MAX_FOUL_FACTOR = 1.25;
-    public static final double MIN_TECHNICAL_FACTOR = 0.5;
-    public static final double MAX_TECHNICAL_FACTOR = 1.5;
+    public static final double MIN_FOUL_FACTOR = 0.88;
+    public static final double MAX_FOUL_FACTOR = 1.12;
+    public static final double MIN_TECHNICAL_FACTOR = 0.75;
+    public static final double MAX_TECHNICAL_FACTOR = 1.25;
 
     /** Referee ratings, each 0..10 (5 = neutral). */
     public record RefereeStats(int strictness, int advantage, int consistency, int technicalTendency) {

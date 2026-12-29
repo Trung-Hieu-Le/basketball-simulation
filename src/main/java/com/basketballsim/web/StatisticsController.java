@@ -25,6 +25,12 @@ public class StatisticsController {
     public String index(@RequestParam(required = false) String type, Model model) {
         SeasonType t = type == null || type.isBlank() ? null : SeasonType.parseOrDefault(type);
         model.addAttribute("overview", statistics.overview(t));
+        if (t == null && statistics.hasSeasons(SeasonType.REGION)) {
+            // the "all types" page keeps Region in its own section: its games are never summed with League/Cup
+            StatisticsService.Overview region = statistics.overview(SeasonType.REGION);
+            model.addAttribute("regionOverview", region);
+            model.addAttribute("regionTeams", region.teams().stream().filter(r -> r.games() > 0).toList());
+        }
         return "statistics/index";
     }
 

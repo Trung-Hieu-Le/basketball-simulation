@@ -15,6 +15,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -197,16 +199,23 @@ public class SeasonService {
         return group % DIVISIONS_PER_CONFERENCE + 1;
     }
 
+    /** Group order used by every grid: division first, then conference, so one row of 4 = Division n of each conference. */
+    public static <T> Comparator<T> byDivisionThenConference(Function<T, Conference> conference, ToIntFunction<T> division) {
+        return Comparator.comparingInt(division).thenComparing(conference);
+    }
+
     /** Label of a group, e.g. "East - Division 1" (same text everywhere: standings, cup groups, team lists). */
     public static String groupLabel(Conference conference, int division) {
         return conference.getLabel() + " - Division " + division;
     }
 
-    /** Teams of a season grouped as "East - Division 1" ... "South - Division 3", in that order, best ELO first. */
+    /** Teams of a season grouped as "East - Division 1", "West - Division 1", ... "South - Division 3" (division-major: one grid row of 4 = Division n of every conference), best ELO first. */
     @Transactional(readOnly = true)
     public Map<String, List<SeasonTeam>> groupedTeams(Long seasonId) {
         Map<String, List<SeasonTeam>> grouped = new LinkedHashMap<>();
-        for (SeasonTeam st : seasonTeams.findBySeasonIdOrderByConferenceAscDivisionAsc(seasonId)) {
+        List<SeasonTeam> ordered = new ArrayList<>(seasonTeams.findBySeasonIdOrderByConferenceAscDivisionAsc(seasonId));
+        ordered.sort(byDivisionThenConference(SeasonTeam::getConference, SeasonTeam::getDivision));
+        for (SeasonTeam st : ordered) {
             grouped.computeIfAbsent(groupLabel(st.getConference(), st.getDivision()), k -> new ArrayList<>()).add(st);
         }
         grouped.values().forEach(list -> list.sort(

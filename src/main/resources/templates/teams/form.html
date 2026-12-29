@@ -10,34 +10,34 @@
     <form method="post" th:object="${form}"
           th:action="${teamId == null} ? @{/teams} : @{/teams/{id}(id=${teamId})}">
         <div class="row g-3">
-            <div class="col-12">
+            <div class="col-md-8">
                 <label class="form-label" for="name">Name</label>
                 <input class="form-control" id="name" th:field="*{name}">
                 <div class="text-danger small" th:errors="*{name}"></div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <label class="form-label" for="regionId">Region</label>
                 <select class="form-select" id="regionId" th:field="*{regionId}">
                     <option value="">— none —</option>
                     <option th:each="r : ${regions}" th:value="${r.id}" th:text="${r.name}">Region</option>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-6 col-md-3">
                 <label class="form-label" for="color1">Color 1</label>
                 <input type="color" class="form-control form-control-color w-100" id="color1" th:field="*{color1}">
                 <div class="text-danger small" th:errors="*{color1}"></div>
             </div>
-            <div class="col-md-3">
+            <div class="col-6 col-md-3">
                 <label class="form-label" for="color2">Color 2</label>
                 <input type="color" class="form-control form-control-color w-100" id="color2" th:field="*{color2}">
                 <div class="text-danger small" th:errors="*{color2}"></div>
             </div>
-            <div class="col-md-3">
+            <div class="col-6 col-md-3">
                 <label class="form-label" for="color3">Color 3 (text)</label>
                 <input type="color" class="form-control form-control-color w-100" id="color3" th:field="*{color3}">
                 <div class="text-danger small" th:errors="*{color3}"></div>
             </div>
-            <div class="col-md-4">
+            <div class="col-6 col-md-3">
                 <label class="form-label" for="shirtType">Shirt</label>
                 <select class="form-select" id="shirtType" th:field="*{shirtType}">
                     <option th:each="s : ${T(com.basketballsim.domain.ShirtType).values()}" th:value="${s}" th:text="${s.label}">Solid</option>

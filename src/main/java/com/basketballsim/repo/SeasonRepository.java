@@ -13,6 +13,8 @@ public interface SeasonRepository extends JpaRepository<Season, Long> {
 
     List<Season> findAllByOrderBySeasonNumberDesc();
 
+    boolean existsByType(com.basketballsim.domain.SeasonType type);
+
     List<Season> findAllByTypeOrderBySeasonNumberDesc(com.basketballsim.domain.SeasonType type);
 
     @Query("select coalesce(max(s.seasonNumber), 0) from Season s")

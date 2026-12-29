@@ -47,6 +47,8 @@ Lệnh này chạy `mvn test` (test engine và test chia đội) và báo lỗi 
 
 Muốn chạy Maven lệnh khác (không cần JDK cục bộ), dùng script giống bank_project (Git Bash/Linux/macOS, cần Docker): `scripts/mvn.sh test`, `scripts/mvn.sh -DskipTests package`. Thư viện được cache ở `~/.m2/docker-cache`.
 
+Kiểm tra độ đồng đều của 8 chỉ số: `scripts/stat-contribution.sh [số_trận] [baseline] [min] [max] [meta|ALL] [step]` (mặc định 4000 trận, baseline 50, quét 20..90). Mỗi lần chỉ đổi một rating, đấu với đội toàn-baseline, in win%, độ dốc (pp/điểm), % đóng góp và gợi ý hệ số cân bằng; chỉ đọc, không sửa engine (`scripts/StatContribution.java`).
+
 ---
 
 ## 2. Cấu hình
@@ -70,7 +72,7 @@ Schema do **Flyway** quản lý (`src/main/resources/db/migration`). Lần chạ
 | Chủ đề | Quyết định |
 |---|---|
 | Mô hình | **Cấp đội**: mỗi đội có 8 chỉ số (1–100, 50 là trung bình): `insideScoring`, `outsideShooting`, `playmaking`, `ballSecurity`, `rebounding`, `perimeterDefense`, `interiorDefense`, `discipline`. Không có cầu thủ |
-| Đội và trọng tài | Hư cấu. Có trang thêm, sửa, xóa **Teams**, **Regions**, **Referees** |
+| Đội và trọng tài (ảnh hưởng của trọng tài đã giảm một nửa: tối đa ±5% xác suất lỗi từ độ nghiêm, kẹp 0,88–1,12; `MatchContext`) | Hư cấu. Có trang thêm, sửa, xóa **Teams**, **Regions**, **Referees** |
 | Trọng tài | **1 trọng tài đại diện** mỗi trận (không phải tổ 3 người), 4 chỉ số 0–10: `strictness`, `advantage`, `consistency`, `technicalTendency`. 5 là trung tính. Ảnh hưởng đối xứng cho cả hai đội |
 | Lợi thế sân nhà | Rất nhỏ: ±0,5% xác suất ném trúng (`HOME_EDGE`) |
 | Cấu trúc league | 2 Conference × 3 Division, nên **số đội phải chia hết cho 6** (không cố định 30). Lấy N đội mạnh nhất rồi chia theo kiểu "rắn" để 6 nhóm cân bằng |
@@ -134,7 +136,7 @@ Trang `/seasons/{id}`: nút **Generate schedule** (cần ít nhất 1 trọng t�
 
   Mỗi đội ≤ 1 trận/vòng (n lẻ thì mỗi vòng một đội nghỉ), số trận sân nhà chênh nhau ≤ 1. Vòng r của cả 4 conference đá cùng lúc. Division chỉ dùng để chia nhóm và cho Cup.
 - **Trọng tài và seed** gán ngẫu nhiên lúc sinh lịch (độc lập với đội), lưu ở `games`, nên mỗi trận chạy lại được y hệt.
-- **Simulate all** chạy theo lô: mỗi vòng một transaction (và một lần khóa season), thay vì một transaction khổng lồ. Chỉ áp dụng cho vòng bảng/mùa thường: Cup "Simulate all" dừng khi vòng bảng xong; Play-In/Playoffs/Cup knockout/Region chơi từng series bằng nút **Play**. Bảng Teams có sắp xếp theo cột (`static/js/table-sort.js`, thuộc tính `data-sortable`).
+- **Simulate all** chạy theo lô: mỗi vòng một transaction (và một lần khóa season), thay vì một transaction khổng lồ. Chỉ áp dụng cho vòng bảng/mùa thường: Cup "Simulate all" dừng khi vòng bảng xong; Play-In/Playoffs/Cup knockout/Region chơi từng series bằng nút **Play**. Bảng Teams có sắp xếp theo cột (`static/js/table-sort.js`, thuộc tính `data-sortable`). Play-In (Season/Region) và vòng bảng Cup có nút Show/Hide (`collapse-label.js`); Region chia nhánh Winner/Lower bằng tab (nhớ tab đang mở, `tab-remember.js`); sân Playoffs/Cup vẽ bằng CSS (không dùng ảnh cố định); trang Statistics "all types" có thêm mục Region.
 - **Bảng xếp hạng** tính từ các trận đã đá (không lưu): bảng theo **conference** (đây là thứ tự hạt giống) và bảng theo division (thu gọn). Thứ tự: số thắng, hiệu số điểm, tổng điểm ghi, tên. Khi mùa thường xong, bảng conference tô nền xanh đội vào Playoffs (`--bb-qualified-bg`), xanh vàng nhạt đội vào Play-In (`--bb-playin-bg`), có chú giải và đường `<hr>` nét đứt giữa các tầng (màu là biến CSS ở `basketball.css`).
 - **Đồng thời:** mọi thao tác ghi khóa dòng season (`SELECT ... FOR UPDATE`); nút "Simulate next round" gửi kèm số vòng gợi ý nên bấm đúp không bỏ qua một vòng.
 
@@ -151,7 +153,7 @@ Trang `/seasons/{id}/postseason`. Với mỗi conference có n đội (`n = N/4`
 - **Giai đoạn cuối chung cho 4 conference:** 4 nhà vô địch conference → bán kết chéo **EAST v WEST** và **NORTH v SOUTH** (cố định, không đổi theo thành tích) → **Finals**; hai đội thua bán kết đá **một trận tranh hạng 3** (trận đơn). Sân nhà các vòng chéo conference theo thành tích mùa thường (vì hạt giống ở hai conference không so sánh được).
 - Series playoffs best-of-7 (hằng số `PLAYOFF_BEST_OF` ở đầu `PostseasonPlanner`), 2-2-1-1-1 cho đội hạt giống tốt hơn.
 - **Top 4** của season: hạng 1 = thắng Finals, hạng 2 = thua Finals, hạng 3 = thắng trận hạng 3, hạng 4 = thua trận hạng 3. `StatisticsCalculator` tính từ Finals và trận hạng 3 (cột `series.stage` = `FINAL`/`THIRD`, không có cột lưu thứ hạng), chỉ khi season `COMPLETED`. Hiện ở khối **Final standings** trên trang season/postseason/cup và đầu trang thống kê của season.
-- Trang postseason chia tầng bằng tiêu đề + `<hr>`: Play-In, rồi sân bóng rổ chứa toàn bộ bracket.
+- Trang postseason chia tầng bằng tiêu đề + `<hr>`: Play-In (có nút **Show/Hide Play-In**, tự mở khi đang đánh Play-In và thu gọn khi xong), rồi sân bóng rổ chứa toàn bộ bracket.
 
 ### Cup (loại season CUP)
 
@@ -202,7 +204,7 @@ Hai đội trung bình (mọi chỉ số 50), không trọng tài, meta `BALANCE
 
 Đã đổi 7 hằng nền ở đầu `MatchEngine` (và 4 trọng số độ nhạy ở dưới): `TWO_MAKE_BASE` 0.53→0.505, `THREE_MAKE_BASE` 0.36→0.355, `OFFENSIVE_REBOUND_BASE` 0.27→0.215, `SHOOTING_FOUL_TWO` 0.12→0.15, `NON_SHOOTING_FOUL_BASE` 0.10→0.105, `TURNOVER_BASE` 0.13→0.125, `FREE_THROW_BASE` 0.77→0.78.
 
-**Độ nhạy theo rating:** trước khi chỉnh, một đội hơn 10 điểm ở cả tám chỉ số thắng tới **86%** số trận (cách biệt ~19 điểm/trận), nên mùa giải gần như tất định. Đã giảm khoảng 3 lần bốn trọng số rating: `MAKE_RATING_WEIGHT` 0.30→0.10, `TURNOVER_RATING_WEIGHT` 0.12→0.04, `OFFENSIVE_REBOUND_WEIGHT` 0.20→0.07, `FREE_THROW_SHOOTING_WEIGHT` 0.10→0.035. Giờ đội +10 thắng khoảng 65% (cách biệt ~7 điểm), đội 75 thắng đội 35 khoảng 95%; số trung bình của đội trung bình không đổi. Muốn mùa giải ít/ nhiều bất ngờ hơn thì chỉnh bốn hằng này (`EngineCalibrationTest` có kiểm tra tỉ lệ thắng của đội +10, khoảng chấp nhận 58–74%).
+**Độ nhạy theo rating:** trước khi chỉnh, một đội hơn 10 điểm ở cả tám chỉ số thắng tới **86%** số trận (cách biệt ~19 điểm/trận), nên mùa giải gần như tất định. Đã giảm khoảng 3 lần bốn trọng số rating: `MAKE_RATING_WEIGHT` 0.30→0.10, `TURNOVER_RATING_WEIGHT` 0.12→0.04, `OFFENSIVE_REBOUND_WEIGHT` 0.20→0.07, `FREE_THROW_SHOOTING_WEIGHT` 0.10→0.035. Giờ đội +10 thắng khoảng 65% (cách biệt ~7 điểm), đội 75 thắng đội 35 khoảng 95%; số trung bình của đội trung bình không đổi. **Cân lại độ đóng góp của 8 chỉ số** (đo bằng bản port Node của engine, 40.000 trận/mức; chưa chạy lại bằng Java): trước đó `perimeterDefense` mạnh 1,65× và `discipline` 1,49×, còn `ballSecurity` chỉ 0,41× và `playmaking` 0,69× so với trung bình. Đã tách `TURNOVER_RATING_WEIGHT` thành `TURNOVER_DEFENCE_WEIGHT` 0.015 và `TURNOVER_OFFENCE_WEIGHT` 0.10 (căn quanh 50 nên đội trung bình vẫn giữ tỉ lệ mất bóng cũ), `DISCIPLINE_FOUL_WEIGHT` 0.5→0.33, `OFFENSIVE_REBOUND_WEIGHT` 0.07→0.09. Giờ tất cả nằm trong 0,89–1,23× trung bình (**ước lượng từ bản port Node, chưa đo bằng Java**: chạy `scripts/stat-contribution.sh` để xác nhận, cùng với `EngineCalibrationTest`). Kiểm lại bằng `scripts/stat-contribution.sh`. Muốn mùa giải ít/ nhiều bất ngờ hơn thì chỉnh bốn hằng này (`EngineCalibrationTest` có kiểm tra tỉ lệ thắng của đội +10, khoảng chấp nhận 58–74%).
 
 **Cách đo (nên biết):** máy phát triển không có Java, nên các số trên đo bằng một bản **port Node.js** của `MatchEngine` (cùng công thức và hằng số, 20–30 nghìn trận mỗi lần, bộ sinh số ngẫu nhiên khác Java). Thống kê phải giống, nhưng đây **chưa phải số đo từ chính code Java**. `EngineCalibrationTest` (3000 trận, khoảng chấp nhận rộng quanh số NBA) sẽ cho biết khi bạn chạy test; nếu đỏ thì chỉnh lại hằng. Các meta **chưa** hiệu chỉnh lại (đã kiểm theo test cũ chỉ ở mức đội mạnh vẫn thắng), và đổi hằng nền làm lệch nhẹ mọi kết quả cũ (trận đã lưu không replay được khi tỉ số đổi, giống khi đổi rating).
 
@@ -265,6 +267,7 @@ basketball-simulation/
 ├── docker-compose.yml       # lối tắt: include deploy/compose/docker-compose.yml
 ├── deploy/compose/          # app + MySQL 8.0 (healthcheck, cổng 127.0.0.1)
 ├── scripts/mvn.sh           # chạy Maven trong Docker, không cần JDK cục bộ
+├── scripts/stat-contribution.sh  # quét từng rating, so sánh đóng góp vào win rate
 ├── .env.example             # mẫu cấu hình, copy thành .env
 ├── pom.xml
 └── src/

@@ -61,13 +61,18 @@
     </th:block>
 
     <th:block th:if="${season.cupStatus.name() != 'NOT_STARTED'}">
-        <h2 class="h5">Group stage</h2>
+        <div class="bb-section-head">
+            <h2 class="h5">Group stage</h2>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#groupStageSection"
+                    th:attr="aria-expanded=${season.cupStatus.name() == 'GROUP_STAGE' or detailGameId != null}" data-label-show="Show group stage" data-label-hide="Hide group stage">Hide group stage</button>
+        </div>
+        <div id="groupStageSection" class="collapse" th:classappend="${season.cupStatus.name() == 'GROUP_STAGE' or detailGameId != null} ? 'show'">
         <div class="bb-legend" th:if="${!view.qualified().isEmpty()}">
             <span><span class="chip" style="background: var(--bb-qualified-bg)"></span>Group winner (in the knockout)</span>
             <span><span class="chip" style="background: var(--bb-playin-bg)"></span>Wild card</span>
         </div>
         <div class="row g-3 mb-4">
-            <div class="col-lg-6 col-xl-4" th:each="entry : ${view.groups()}">
+            <div class="col-lg-6 col-xl-3" th:each="entry : ${view.groups()}">
                 <div class="card h-100">
                     <div class="card-header" th:text="${entry.key}">East - Division 1</div>
                     <table class="table table-sm mb-0 text-center align-middle bb-standings">
@@ -120,6 +125,7 @@
             <th:block th:if="${detail != null}"><div th:replace="~{fragments/match-detail :: detail(${detail})}"></div></th:block>
             <th:block th:if="${detailMissing}"><div th:replace="~{fragments/match-detail :: missing}"></div></th:block>
         </section>
+        </div>
     </th:block>
 
     <th:block th:if="${view.bracket().finale() != null}">

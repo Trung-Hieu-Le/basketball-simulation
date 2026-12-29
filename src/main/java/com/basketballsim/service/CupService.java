@@ -315,8 +315,7 @@ public class CupService {
         }
 
         List<StandingsCalculator.Row> byGroup = new ArrayList<>(ranking);
-        byGroup.sort(Comparator.comparing(StandingsCalculator.Row::conference)
-                .thenComparingInt(StandingsCalculator.Row::division)); // stable: rank order kept inside a group
+        byGroup.sort(SeasonService.byDivisionThenConference(StandingsCalculator.Row::conference, StandingsCalculator.Row::division)); // stable: rank order kept inside a group; division-major so a row of 4 = Division n of each conference
         Map<String, List<StandingsCalculator.Row>> groups = new LinkedHashMap<>();
         for (StandingsCalculator.Row r : byGroup) {
             groups.computeIfAbsent(SeasonService.groupLabel(r.conference(), r.division()), k -> new ArrayList<>()).add(r);
