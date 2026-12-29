@@ -65,7 +65,7 @@ public class PostseasonService {
     }
 
     /** Read model for the postseason page: Play-In blocks (by conference) and the shared court bracket. */
-    public record View(Format format, Map<String, List<Series>> playIn, BracketView bracket, Team champion,
+    public record View(Format format, Map<String, List<BracketView.Card>> playIn, BracketView bracket, Team champion,
                        Team runnerUp, Team thirdPlace, Team fourthPlace) {
     }
 
@@ -185,10 +185,33 @@ public class PostseasonService {
         return run(seasonId, true);
     }
 
-    /** Plays the rest of the postseason, up to the champion. */
+    /**
+     * Plays one ready Play-In / Playoffs series (all its games) and advances the winners. There is no "simulate all":
+     * every knockout series is played on its own.
+     */
     @Transactional
-    public Played simulateAll(Long seasonId) {
-        return run(seasonId, false);
+    public Played playSeries(Long seasonId, Long seriesId) {
+        Season season = lock(seasonId);
+        if (season.getType() != com.basketballsim.domain.SeasonType.LEAGUE
+                || (season.getStatus() != SeasonStatus.PLAY_IN && season.getStatus() != SeasonStatus.PLAYOFFS)) {
+            throw new IllegalStateException("The postseason is not running.");
+        }
+        Series series = seriesRepo.findById(seriesId)
+                .filter(s -> s.getSeason().getId().equals(seasonId) && s.getPhase() != SeriesPhase.CUP && s.getPhase() != SeriesPhase.REGION)
+                .orElseThrow(() -> new NoSuchElementException("Series " + seriesId));
+        if (series.isComplete()) {
+            throw new IllegalStateException("This series is already decided.");
+        }
+        if (!series.isReady()) {
+            throw new IllegalStateException("This series is waiting for its teams.");
+        }
+        List<Referee> pool = referees.findAllByDeletedAtIsNullOrderByNameAsc();
+        if (pool.isEmpty()) {
+            throw new IllegalStateException("Add at least one referee first.");
+        }
+        int games = playOut(series, season, pool);
+        advance(season);
+        return new Played(1, games);
     }
 
     private Played run(Long seasonId, boolean singleRound) {
@@ -403,13 +426,17 @@ public class PostseasonService {
                 .thenComparingInt(s -> s.getConference() == null ? 99 : s.getConference().ordinal())
                 .thenComparingInt(Series::getSlot));
 
-        Map<String, List<Series>> playIn = new LinkedHashMap<>();
+        Map<String, List<BracketView.Card>> playIn = new LinkedHashMap<>();
+        Function<Series, String> scoreOf = scoreText(seasonId);
+        Function<Series, Long> previewOf = previewIds(seasonId);
         for (Series s : all) {
             if (s.getPhase() == SeriesPhase.PLAY_IN) {
-                playIn.computeIfAbsent(s.getConference().getLabel() + " – Play-In", k -> new ArrayList<>()).add(s);
+                String label = s.getRoundNo() == 1 ? (s.getSlot() == 1 ? "7 v 8" : "9 v 10") : "For the 8th seed";
+                playIn.computeIfAbsent(s.getConference().getLabel() + " – Play-In", k -> new ArrayList<>())
+                        .add(BracketView.card(s, label, scoreOf, previewOf));
             }
         }
-        BracketView bracket = BracketView.build(all, SeriesPhase.PLAYOFFS, scoreText(seasonId), previewIds(seasonId));
+        BracketView bracket = BracketView.build(all, SeriesPhase.PLAYOFFS, scoreOf, previewOf);
         Team champion = null;
         Team runnerUp = null;
         Team third = null;

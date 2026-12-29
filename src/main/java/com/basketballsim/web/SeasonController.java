@@ -112,20 +112,21 @@ public class SeasonController {
         model.addAttribute("groups", SeasonService.GROUPS);
         model.addAttribute("regionMin", RegionBracketPlanner.MIN_TEAMS);
         model.addAttribute("regionMax", available);
+        model.addAttribute("nextSeasonNumber", seasonService.nextSeasonNumber());
         model.addAttribute("metas", SeasonMeta.values());
         return "seasons/new";
     }
 
     /** @param meta empty = draw a random meta; an unknown value is rejected with 400 by the enum conversion */
     @PostMapping
-    public String store(@RequestParam(required = false) String type, @RequestParam int teamCount,
+    public String store(@RequestParam(required = false) String type, @RequestParam(required = false) Integer teamCount,
                         @RequestParam(required = false) SeasonMeta meta,
                         @RequestParam(required = false) List<Long> teamIds, RedirectAttributes flash) {
         SeasonType t = SeasonType.parseOrDefault(type);
         try {
             Season season = t == SeasonType.REGION
-                    ? seasonService.createRegion(teamCount, meta, teamIds)
-                    : seasonService.create(t, teamCount, meta, teamIds);
+                    ? seasonService.createRegion(teamIds == null ? 0 : teamIds.size(), meta, teamIds)
+                    : seasonService.create(t, teamCount == null ? 0 : teamCount, meta, teamIds);
             flash.addFlashAttribute("message", season.getName() + " created.");
             return "redirect:/seasons/" + season.getId();
         } catch (IllegalArgumentException e) {

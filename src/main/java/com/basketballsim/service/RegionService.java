@@ -150,13 +150,32 @@ public class RegionService {
         return run(seasonId, true);
     }
 
-    /** Plays the rest of the season, up to the Grand Final. */
+    /** Plays one ready game of the bracket (any stage) and moves its winner and loser on. No "simulate all" exists. */
     @Transactional
-    public Played simulateAll(Long seasonId) {
-        return run(seasonId, false);
+    public Played playSeries(Long seasonId, Long seriesId) {
+        Season season = lock(seasonId);
+        if (season.getStatus() != SeasonStatus.PLAY_IN && season.getStatus() != SeasonStatus.PLAYOFFS) {
+            throw new IllegalStateException("The region season is not running.");
+        }
+        Series series = seriesRepo.findById(seriesId)
+                .filter(s -> s.getSeason().getId().equals(seasonId) && s.getPhase() == SeriesPhase.REGION)
+                .orElseThrow(() -> new NoSuchElementException("Series " + seriesId));
+        if (series.isComplete()) {
+            throw new IllegalStateException("This game is already played.");
+        }
+        if (!series.isReady()) {
+            throw new IllegalStateException("This game is waiting for its teams.");
+        }
+        List<Referee> pool = referees.findAllByDeletedAtIsNullOrderByNameAsc();
+        if (pool.isEmpty()) {
+            throw new IllegalStateException("Add at least one referee first.");
+        }
+        int played = postseason.playOut(series, season, pool);
+        advance(season, RegionBracketPlanner.plan(season.getTeamCount()), seriesRepo.findBySeasonId(seasonId));
+        return new Played(played);
     }
 
-    private Played run(Long seasonId, boolean singleWave) {
+    private Played run(Long seasonId, boolean singleWave) { // singleWave is always true now: no simulate-all
         Season season = lock(seasonId);
         if (season.getStatus() != SeasonStatus.PLAY_IN && season.getStatus() != SeasonStatus.PLAYOFFS) {
             throw new IllegalStateException("The region season is not running.");

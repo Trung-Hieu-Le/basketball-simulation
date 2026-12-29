@@ -163,3 +163,9 @@
 .bb-region-final .bb-card { width: 15rem; }
 .bb-region-final .bb-card::after { display: none; }
 .bb-region-cols .bb-card:last-child::after { display: none; }
+/* sortable tables (table-sort.js) */
+th.is-sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+th.is-sortable:hover { color: var(--pp-accent, #0B7CE5); }
+th.is-sortable::after { content: "\2195"; margin-left: .3em; opacity: .3; font-size: .8em; }
+th.is-sortable[aria-sort="ascending"]::after { content: "\25B2"; opacity: 1; }
+th.is-sortable[aria-sort="descending"]::after { content: "\25BC"; opacity: 1; }

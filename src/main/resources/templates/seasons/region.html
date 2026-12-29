@@ -36,10 +36,6 @@
             <form method="post" th:action="@{/seasons/{id}/region/simulate-round(id=${season.id})}">
                 <button class="btn btn-primary" type="submit">Simulate next round</button>
             </form>
-            <form method="post" th:action="@{/seasons/{id}/region/simulate-all(id=${season.id})}"
-                  onsubmit="return confirm('Simulate the rest of the season?')">
-                <button class="btn btn-outline-primary" type="submit">Simulate all</button>
-            </form>
         </th:block>
         <a class="btn btn-outline-secondary" th:href="@{/statistics/seasons/{id}(id=${season.id})}">Statistics</a>
         <a class="btn btn-link" th:href="@{/seasons(type='REGION')}">Back to region seasons</a>

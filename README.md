@@ -134,7 +134,7 @@ Trang `/seasons/{id}`: nút **Generate schedule** (cần ít nhất 1 trọng t�
 
   Mỗi đội ≤ 1 trận/vòng (n lẻ thì mỗi vòng một đội nghỉ), số trận sân nhà chênh nhau ≤ 1. Vòng r của cả 4 conference đá cùng lúc. Division chỉ dùng để chia nhóm và cho Cup.
 - **Trọng tài và seed** gán ngẫu nhiên lúc sinh lịch (độc lập với đội), lưu ở `games`, nên mỗi trận chạy lại được y hệt.
-- **Simulate all** chạy theo lô: mỗi vòng một transaction (và một lần khóa season), thay vì một transaction khổng lồ.
+- **Simulate all** chạy theo lô: mỗi vòng một transaction (và một lần khóa season), thay vì một transaction khổng lồ. Chỉ áp dụng cho vòng bảng/mùa thường: Cup "Simulate all" dừng khi vòng bảng xong; Play-In/Playoffs/Cup knockout/Region chơi từng series bằng nút **Play**. Bảng Teams có sắp xếp theo cột (`static/js/table-sort.js`, thuộc tính `data-sortable`).
 - **Bảng xếp hạng** tính từ các trận đã đá (không lưu): bảng theo **conference** (đây là thứ tự hạt giống) và bảng theo division (thu gọn). Thứ tự: số thắng, hiệu số điểm, tổng điểm ghi, tên. Khi mùa thường xong, bảng conference tô nền xanh đội vào Playoffs (`--bb-qualified-bg`), xanh vàng nhạt đội vào Play-In (`--bb-playin-bg`), có chú giải và đường `<hr>` nét đứt giữa các tầng (màu là biến CSS ở `basketball.css`).
 - **Đồng thời:** mọi thao tác ghi khóa dòng season (`SELECT ... FOR UPDATE`); nút "Simulate next round" gửi kèm số vòng gợi ý nên bấm đúp không bỏ qua một vòng.
 
@@ -178,7 +178,7 @@ Component `fragments/court-bracket` nhận `BracketView` (`left` = EAST trên + 
 - Số đội không phải lũy thừa của 2 thì có **Play-In** (trận đơn, seed tốt nhất gặp seed kém nhất; ví dụ 87 đội: bracket lấy 64, có 23 cặp Play-In của các đội ELO thấp nhất) để lấy các suất còn lại; sau đó bracket **double elimination** gồm **Winner bracket** và **Lower bracket** (port từ football, `RegionBracketPlanner`).
 - Thua ở Winner bracket thì rơi xuống Lower bracket; thua ở Lower là hết. Người thắng Winner Final chờ ở Grand Final, gặp người thắng Lower Final (một trận, không có trận reset).
 - Top 4: nhất/nhì từ Grand Final, hạng 3 là đội thua Lower Final, hạng 4 là đội thua trận tranh hạng 4. Mọi trận là trận đơn trong bảng `series` (phase REGION, stage PLAYIN/WINNER/LOWER/FOURTH/LFINAL/GRAND) nên trang series, preview và chi tiết trận dùng chung.
-- "Simulate next round" chơi mọi trận đã đủ hai đội rồi chuyển đội thắng/thua đi tiếp. Migration `V13` thêm `season_teams.seed`.
+- "Simulate next round" chơi mọi trận đã đủ hai đội rồi chuyển đội thắng/thua đi tiếp. Migration `V13` thêm `season_teams.seed`. Mỗi trận có nút **Play** riêng; Region **không có** Simulate all (toàn bộ là knockout). Tạo Region: chọn Region (lọc danh sách đội) + meta, số đội = số đội đã chọn (tối thiểu 4).
 - Thống kê: có trang all-time riêng `/statistics?type=REGION` (Top 4 từng season, bảng huy chương, bảng đội) và thống kê từng season. Region không bị cộng gộp vào League/Cup.
 
 ### Guild

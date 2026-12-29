@@ -52,6 +52,7 @@ public class RegionSeasonController {
                 .sorted(Comparator.comparingInt(SeasonTeam::getSeed)).toList();
         model.addAttribute("seeded", seeded);
         model.addAttribute("view", region.view(id));
+        model.addAttribute("playBase", "/seasons/" + id + "/region/series");
         return "seasons/region";
     }
 
@@ -73,18 +74,19 @@ public class RegionSeasonController {
 
     @PostMapping("/simulate-round")
     public String simulateRound(@PathVariable Long id, RedirectAttributes flash) {
-        return simulate(id, false, flash);
+        return simulate(id, null, flash);
     }
 
-    @PostMapping("/simulate-all")
-    public String simulateAll(@PathVariable Long id, RedirectAttributes flash) {
-        return simulate(id, true, flash);
+    /** Plays one game of the bracket; there is deliberately no "simulate all" for a knockout bracket. */
+    @PostMapping("/series/{seriesId}/play")
+    public String playSeries(@PathVariable Long id, @PathVariable Long seriesId, RedirectAttributes flash) {
+        return simulate(id, seriesId, flash);
     }
 
-    private String simulate(Long id, boolean all, RedirectAttributes flash) {
+    private String simulate(Long id, Long seriesId, RedirectAttributes flash) {
         requireSeason(id);
         try {
-            RegionService.Played played = all ? region.simulateAll(id) : region.simulateNextRound(id);
+            RegionService.Played played = seriesId != null ? region.playSeries(id, seriesId) : region.simulateNextRound(id);
             flash.addFlashAttribute("message", "Played " + played.games() + " game(s).");
         } catch (IllegalStateException e) {
             flash.addFlashAttribute("error", e.getMessage());

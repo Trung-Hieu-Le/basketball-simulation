@@ -63,6 +63,7 @@ public class PostseasonController {
         }
         model.addAttribute("season", season);
         model.addAttribute("view", postseason.view(id));
+        model.addAttribute("playBase", "/seasons/" + id + "/postseason/series");
         return "seasons/postseason";
     }
 
@@ -84,18 +85,21 @@ public class PostseasonController {
 
     @PostMapping("/postseason/simulate-round")
     public String simulateRound(@PathVariable Long id, RedirectAttributes flash) {
-        return simulate(id, false, flash);
+        return simulate(id, null, flash);
     }
 
-    @PostMapping("/postseason/simulate-all")
-    public String simulateAll(@PathVariable Long id, RedirectAttributes flash) {
-        return simulate(id, true, flash);
+    /** Plays one Play-In / Playoffs series; there is deliberately no "simulate all" for knockout stages. */
+    @PostMapping("/postseason/series/{seriesId}/play")
+    public String playSeries(@PathVariable Long id, @PathVariable Long seriesId, RedirectAttributes flash) {
+        return simulate(id, seriesId, flash);
     }
 
-    private String simulate(Long id, boolean all, RedirectAttributes flash) {
+    /** @param seriesId the series to play, or null to play the next round */
+    private String simulate(Long id, Long seriesId, RedirectAttributes flash) {
         requireSeason(id);
         try {
-            PostseasonService.Played played = all ? postseason.simulateAll(id) : postseason.simulateNextRound(id);
+            PostseasonService.Played played = seriesId != null
+                    ? postseason.playSeries(id, seriesId) : postseason.simulateNextRound(id);
             flash.addFlashAttribute("message", "Played " + played.series() + " series (" + played.games() + " games).");
         } catch (IllegalStateException e) {
             flash.addFlashAttribute("error", e.getMessage());

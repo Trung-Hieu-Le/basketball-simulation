@@ -117,8 +117,14 @@ public class SeasonService {
         return season;
     }
 
+    /** The number the next created season will get (shown read-only on the create form). */
+    @Transactional(readOnly = true)
+    public int nextSeasonNumber() {
+        return seasons.maxSeasonNumber() + 1;
+    }
+
     /**
-     * REGION season: {@code teamCount} (at least 4, no upper limit) hand-picked teams, or the highest-ELO active teams when none are picked.
+     * REGION season: the hand-picked teams (at least 4, no upper limit); {@code teamCount} is the number picked.
      * No conferences: seed 1 is the best ELO and decides the bracket and home court.
      */
     @Transactional

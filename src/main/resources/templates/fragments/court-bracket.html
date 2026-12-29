@@ -21,6 +21,9 @@
     </div>
     <div class="bb-card-foot">
         <span class="bb-card-score" th:text="${c.score() != ''} ? ${c.score()} : ${c.status == 'TBD' ? '' : 'vs'}">4–2</span>
+        <form th:if="${playBase != null and c.status == 'SCHEDULED'}" method="post" class="d-inline" th:action="@{${playBase + '/' + c.seriesId() + '/play'}}">
+            <button type="submit" class="btn btn-sm btn-primary bb-play">Play</button>
+        </form>
         <a th:if="${c.isReady()}" th:href="@{/seasons/{sid}/series/{id}(sid=${c.seasonId()}, id=${c.seriesId()})}">Detail →</a>
     </div>
 </div>

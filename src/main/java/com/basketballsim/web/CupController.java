@@ -57,6 +57,7 @@ public class CupController {
         model.addAttribute("season", season);
         model.addAttribute("available", CupPlanner.isAvailable(season.getTeamCount()));
         model.addAttribute("view", cup.view(id));
+        model.addAttribute("playBase", "/seasons/" + id + "/cup/series");
         if (season.getCupStatus() == CupStatus.NOT_STARTED) {
             model.addAttribute("groups", seasonService.groupedTeams(id));
         }
@@ -109,6 +110,27 @@ public class CupController {
     @PostMapping("/cup/simulate-all")
     public String simulateAll(@PathVariable Long id, RedirectAttributes flash) {
         return simulate(id, true, flash);
+    }
+
+    /** Plays one knockout series; "simulate all" only covers the group stage. */
+    @PostMapping("/cup/series/{seriesId}/play")
+    public String playSeries(@PathVariable Long id, @PathVariable Long seriesId, RedirectAttributes flash) {
+        return simulate(id, seriesId, flash);
+    }
+
+    private String simulate(Long id, Long seriesId, RedirectAttributes flash) {
+        requireSeason(id);
+        try {
+            CupService.Played played = cup.playSeries(id, seriesId);
+            flash.addFlashAttribute("message", "Played " + played.games() + " game(s).");
+        } catch (IllegalStateException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        } catch (PessimisticLockingFailureException e) {
+            flash.addFlashAttribute("error", BUSY);
+        } catch (NoSuchElementException e) {
+            throw new NotFound("Season " + id);
+        }
+        return "redirect:/seasons/" + id + "/cup";
     }
 
     private String simulate(Long id, boolean all, RedirectAttributes flash) {

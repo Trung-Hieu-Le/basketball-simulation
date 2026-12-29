@@ -7,7 +7,7 @@
 <main th:attr="data-competition=${type.slug}" class="pp-main my-4 px-3 px-lg-4" style="max-width: 1100px">
     <h1 class="h3 mb-3">New <span th:text="${type.label.toLowerCase()}">league</span> season</h1>
     <p class="text-muted" th:if="${type.name() == 'REGION'}">
-        A region season has no conferences: pick at least 4 teams (no upper limit) (or leave the picker empty for the highest-ELO teams).
+        A region season has no conferences: pick at least 4 teams (no upper limit); the number of teams is simply how many you pick.
         Seeds follow ELO. If the number is not a power of two, the lowest-ELO teams play a single-game Play-In first (e.g. 87 teams: the bracket takes 64, so 23 Play-In games); then a
         double-elimination bracket (Winner bracket + Lower bracket) decides the Top 4.
         <span th:text="${available}">0</span> active team(s) available.
@@ -20,11 +20,21 @@
     </p>
     <form method="post" th:action="@{/seasons}">
         <input type="hidden" name="type" th:value="${type.name()}">
-        <div class="mb-3">
+        <div class="mb-3" th:if="${type.name() == 'REGION'}">
+            <label class="form-label" for="regionSelect">Region</label>
+            <select class="form-select" id="regionSelect">
+                <option value="all">All regions</option>
+                <option th:each="r : ${regionList}" th:value="${r.id}" th:text="${r.name}">Region</option>
+            </select>
+            <div class="form-text">Choosing a region shows only its teams below. Switch back to All regions to add guest teams from other regions.</div>
+        </div>
+        <div class="mb-3" th:if="${type.name() == 'REGION'}">
+            <label class="form-label" for="seasonNo">Season #</label>
+            <input class="form-control" id="seasonNo" type="text" readonly disabled th:value="${nextSeasonNumber}">
+        </div>
+        <div class="mb-3" th:unless="${type.name() == 'REGION'}">
             <label class="form-label" for="teamCount">Number of teams</label>
-            <input class="form-control" type="number" id="teamCount" name="teamCount" required th:if="${type.name() == 'REGION'}"
-                   th:min="${regionMin}" th:max="${regionMax}" th:value="${regionMax lt 8 ? regionMax : 8}">
-            <select class="form-select" id="teamCount" name="teamCount" required th:unless="${type.name() == 'REGION'}">
+            <select class="form-select" id="teamCount" name="teamCount" required>
                 <option th:each="c, it : ${teamCounts}" th:value="${c}" th:text="${c + ' teams (' + (c / 4) + ' per conference)'}"
                         th:selected="${it.last}">12 teams</option>
             </select>
@@ -40,14 +50,14 @@
                 <li th:each="m : ${metas}"><strong th:text="${m.displayName}">Balanced</strong>: <span th:text="${m.description}">...</span></li>
             </ul>
         </div>
-        <div class="mb-3" id="picker" th:data-teams="${#lists.size(allTeams)}">
-            <label class="form-label">Teams <span class="text-muted fw-normal">(optional: leave empty to take the highest-ELO teams for the number above)</span></label>
+        <div class="mb-3" id="picker" th:data-teams="${#lists.size(allTeams)}" th:data-min="${regionMin}">
+            <label class="form-label">Teams <span class="text-muted fw-normal" th:text="${type.name() == 'REGION' ? '(pick at least 4)' : '(optional: leave empty to take the highest-ELO teams for the number above)'}"></span></label>
             <div class="pp-dock mb-2">
                 <div class="pp-dock-head"><span>Selected</span><span class="pp-mono-pill" id="pick-count">0 / 0</span></div>
                 <div class="pp-progress"><span id="pick-bar"></span></div>
                 <div class="pp-dock-foot">
                     <span id="pick-hint"></span>
-                    <span><button type="button" class="pp-sort-btn" id="pick-top">Top by ELO</button>
+                    <span><button type="button" class="pp-sort-btn" id="pick-top" th:text="${type.name() == 'REGION' ? 'Select all shown' : 'Top by ELO'}">Top by ELO</button>
                           <button type="button" class="pp-clear" id="pick-clear">Clear</button></span>
                 </div>
             </div>
@@ -80,20 +90,36 @@
     const grid = document.getElementById('team-selection-list');
     const cards = Array.from(grid.querySelectorAll('.pp-team-card'));
     const select = document.getElementById('teamCount');
+    const isRegion = !select, MIN = parseInt(grid.closest('#picker').dataset.min || '4', 10);
+    const regionSelect = document.getElementById('regionSelect');
     const count = document.getElementById('pick-count'), bar = document.getElementById('pick-bar'), hint = document.getElementById('pick-hint');
     let region = 'all', query = '', desc = true;
     const box = c => c.querySelector('input');
     const rating = c => parseFloat(c.dataset.rating);
-    const target = () => parseInt(select.value || '0', 10);
+    const picked = () => cards.filter(c => box(c).checked).length;
+    const target = () => isRegion ? picked() : parseInt(select.value || '0', 10);
     const visible = () => cards.filter(c => !c.classList.contains('d-none'));
 
     function refresh() {
-        const n = cards.filter(c => box(c).checked).length, t = target();
+        const n = picked(), t = target();
+        if (isRegion) {
+            count.textContent = n + ' selected';
+            count.className = 'pp-mono-pill ' + (n >= MIN ? 'ok' : 'warn');
+            bar.style.width = Math.min(100, n * 100 / MIN) + '%';
+            hint.textContent = n >= MIN ? 'Ready: ' + n + ' teams.' : 'Pick at least ' + MIN + ' teams.';
+            return;
+        }
         count.textContent = n + ' / ' + t;
         count.className = 'pp-mono-pill ' + (n === 0 || n === t ? 'ok' : 'warn');
         bar.style.width = t ? Math.min(100, n * 100 / t) + '%' : '0';
         hint.textContent = n === 0 ? 'Nothing picked: the ' + t + ' highest-ELO teams will be used.'
             : n === t ? 'Ready.' : 'Pick exactly ' + t + ' teams (or clear the selection).';
+    }
+    function setRegion(r) {
+        region = r;
+        document.querySelectorAll('.pp-pill').forEach(x => x.classList.toggle('active', x.dataset.region === r));
+        if (regionSelect) regionSelect.value = r;
+        filter();
     }
     function filter() {
         cards.forEach(function (c) {
@@ -106,10 +132,10 @@
     }
     document.querySelectorAll('.pp-pill').forEach(function (p) {
         p.addEventListener('click', function () {
-            document.querySelectorAll('.pp-pill').forEach(x => x.classList.remove('active'));
-            p.classList.add('active'); region = p.dataset.region; filter();
+            setRegion(p.dataset.region);
         });
     });
+    if (regionSelect) regionSelect.addEventListener('change', () => setRegion(regionSelect.value));
     document.getElementById('pick-search').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); filter(); });
     document.getElementById('pick-sort').addEventListener('click', function () {
         desc = !desc; this.textContent = desc ? 'ELO ↓' : 'ELO ↑'; order();
@@ -118,13 +144,14 @@
     /* Top N of the teams currently shown (so a region pill + Top picks the best teams of that region) */
     document.getElementById('pick-top').addEventListener('click', function () {
         cards.forEach(c => box(c).checked = false);
-        visible().sort((a, b) => rating(b) - rating(a)).slice(0, target()).forEach(c => box(c).checked = true);
+        visible().sort((a, b) => rating(b) - rating(a)).slice(0, isRegion ? visible().length : target()).forEach(c => box(c).checked = true);
         refresh();
     });
     grid.addEventListener('change', refresh);
-    select.addEventListener('change', refresh);
+    if (select) select.addEventListener('change', refresh);
     document.querySelector('form').addEventListener('submit', function (e) {
-        const n = cards.filter(c => box(c).checked).length;
+        const n = picked();
+        if (isRegion) { if (n < MIN) { e.preventDefault(); alert('Pick at least ' + MIN + ' teams.'); } return; }
         if (n !== 0 && n !== target()) { e.preventDefault(); alert('Pick exactly ' + target() + ' teams, or clear the selection.'); }
     });
     order(); refresh();

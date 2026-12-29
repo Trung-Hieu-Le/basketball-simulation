@@ -133,15 +133,44 @@ public class CupService {
         return run(seasonId, true);
     }
 
+    /** Group stage only: plays every remaining group round and stops once the knockout bracket exists. */
     @Transactional
     public Played simulateAll(Long seasonId) {
         return run(seasonId, false);
+    }
+
+    /** Plays one ready knockout series (all its games) and advances the bracket. */
+    @Transactional
+    public Played playSeries(Long seasonId, Long seriesId) {
+        Season season = lock(seasonId);
+        if (season.getCupStatus() != CupStatus.KNOCKOUT) {
+            throw new IllegalStateException("The knockout stage is not running.");
+        }
+        Series series = seriesRepo.findById(seriesId)
+                .filter(s -> s.getSeason().getId().equals(seasonId) && s.getPhase() == SeriesPhase.CUP)
+                .orElseThrow(() -> new NoSuchElementException("Series " + seriesId));
+        if (series.isComplete()) {
+            throw new IllegalStateException("This series is already decided.");
+        }
+        if (!series.isReady()) {
+            throw new IllegalStateException("This series is waiting for its teams.");
+        }
+        List<Referee> pool = referees.findAllByDeletedAtIsNullOrderByNameAsc();
+        if (pool.isEmpty()) {
+            throw new IllegalStateException("Add at least one referee first.");
+        }
+        int games = postseason.playOut(series, season, pool);
+        advanceKnockout(season, seriesRepo.findBySeasonId(seasonId));
+        return new Played(games);
     }
 
     private Played run(Long seasonId, boolean singleRound) {
         Season season = lock(seasonId);
         if (season.getCupStatus() != CupStatus.GROUP_STAGE && season.getCupStatus() != CupStatus.KNOCKOUT) {
             throw new IllegalStateException("The cup is not running.");
+        }
+        if (!singleRound && season.getCupStatus() == CupStatus.KNOCKOUT) {
+            throw new IllegalStateException("Simulate all only covers the group stage: play each knockout series with its Play button.");
         }
         List<Referee> pool = referees.findAllByDeletedAtIsNullOrderByNameAsc();
         if (pool.isEmpty()) {
@@ -157,6 +186,9 @@ public class CupService {
             }
             if (singleRound) {
                 break;
+            }
+            if (season.getCupStatus() == CupStatus.KNOCKOUT) {
+                break; // "simulate all" ends with the group stage; knockout series are played one by one
             }
         }
         return new Played(played);
@@ -222,6 +254,11 @@ public class CupService {
             }
             played += postseason.playOut(s, season, pool);
         }
+        advanceKnockout(season, all);
+        return played;
+    }
+
+    private void advanceKnockout(Season season, List<Series> all) {
         Map<Long, Integer> rank = new HashMap<>();
         List<StandingsCalculator.Row> cupRanking = ranking(season.getId());
         for (int i = 0; i < cupRanking.size(); i++) {
@@ -230,7 +267,6 @@ public class CupService {
         if (PostseasonService.advanceBracket(all, SeriesPhase.CUP, rank)) {
             finish(season);
         }
-        return played;
     }
 
     private void finish(Season season) {

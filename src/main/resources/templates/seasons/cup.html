@@ -35,8 +35,9 @@
                 <button class="btn btn-primary" type="submit">Simulate next round</button>
             </form>
             <form method="post" th:action="@{/seasons/{id}/cup/simulate-all(id=${season.id})}"
-                  onsubmit="return confirm('Simulate the rest of the cup?')">
-                <button class="btn btn-outline-primary" type="submit">Simulate all</button>
+                  th:if="${season.cupStatus.name() == 'GROUP_STAGE'}"
+                  onsubmit="return confirm('Simulate the rest of the group stage? (knockout games are played one by one)')">
+                <button class="btn btn-outline-primary" type="submit">Simulate all group games</button>
             </form>
         </th:block>
         <a class="btn btn-outline-secondary" th:href="@{/statistics/seasons/{id}(id=${season.id})}">Statistics</a>
