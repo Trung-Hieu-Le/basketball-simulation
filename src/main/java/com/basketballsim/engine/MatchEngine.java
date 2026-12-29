@@ -62,7 +62,7 @@ public final class MatchEngine {
     public static final double MAKE_MIN = 0.25;
     public static final double MAKE_MAX = 0.75;
     /** small, symmetric: +/- this on make chance for the home side / away side */
-    public static final double HOME_EDGE = 0.005;
+    public static final double HOME_EDGE = 0.001;
 
     // ---- Free throws ----
     public static final double FREE_THROW_BASE = 0.78;

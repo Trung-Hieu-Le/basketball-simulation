@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** A cup season: group stage per division, then a single-game knockout (shares the court bracket with the Playoffs). */
+/** A cup season: group stage per division, then a best-of-5 knockout (shares the court bracket with the Playoffs). */
 @Controller
 @RequestMapping("/seasons/{id}")
 public class CupController {

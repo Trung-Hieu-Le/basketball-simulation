@@ -16,8 +16,8 @@
     <p class="text-muted">
         <span th:text="${season.teamCount}">24</span> teams in 4 conferences × 3 divisions. Each division is a group (single round robin).
         Per conference, the 3 group winners plus one wild card (best runner-up; tie-break: wins, point difference,
-        points scored, ELO) play a single-game knockout: 1v4 and 2v3, the conference final, then East v West and
-        North v South, the Final and a third-place game.
+        points scored, ELO) play a best-of-5 knockout: 1v4 and 2v3, the conference final, then East v West and
+        North v South, the Final and a single third-place game.
     </p>
 
     <th:block th:if="${view.champion() != null and season.cupStatus.name() == 'COMPLETED'}">
@@ -100,8 +100,12 @@
                th:href="@{/seasons/{id}/cup(id=${season.id}, round=${round - 1})}">Previous</a>
             <a class="btn btn-sm btn-outline-secondary" th:classappend="${round ge lastRound} ? 'disabled'"
                th:href="@{/seasons/{id}/cup(id=${season.id}, round=${round + 1})}">Next</a>
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-bs-toggle="collapse" data-bs-target="#roundSection" data-collapse-store="round-games"
+                    aria-expanded="true" data-label-show="Show games" data-label-hide="Hide games">Hide games</button>
         </div>
-        <table class="table table-sm align-middle mb-4">
+        <div id="roundSection" class="collapse show">
+        <div class="bb-scroll mb-4">
+        <table class="table table-sm align-middle">
             <thead><tr><th>Group</th><th class="text-end">Home</th><th class="text-center">Score</th><th>Away</th><th></th></tr></thead>
             <tbody>
             <tr th:each="g : ${roundGames}" th:classappend="${detailGameId != null and detailGameId == g.id} ? 'table-active'">
@@ -120,6 +124,8 @@
             </tr>
             </tbody>
         </table>
+        </div>
+        </div>
 
         <section id="game-detail" th:if="${detailGameId != null}">
             <th:block th:if="${detail != null}"><div th:replace="~{fragments/match-detail :: detail(${detail})}"></div></th:block>

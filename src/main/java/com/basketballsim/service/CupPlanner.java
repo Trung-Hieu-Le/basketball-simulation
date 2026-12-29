@@ -14,13 +14,13 @@ import java.util.Set;
  * Pure rules of the NBA Cup. Each division is a group (12 groups, single round robin); the winner of every group
  * qualifies, plus one wild card per conference: its best non-winner by cup record (wins, point difference, points
  * scored, ELO; the ranking passed in is already in that order). That leaves exactly 4 teams per conference, seeded by
- * cup record, for a fixed single-game bracket (1v4, 2v3, the conference final, then the cross-conference semifinals,
- * the Final and the third-place game; see {@link PostseasonPlanner}).
+ * cup record, for a fixed best-of-5 bracket (1v4, 2v3, the conference final, then the cross-conference semifinals,
+ * the Final, plus a single third-place game; see {@link PostseasonPlanner}).
  */
 public final class CupPlanner {
 
     public static final int MIN_TEAMS_PER_GROUP = 2;
-    public static final int KNOCKOUT_BEST_OF = 1;
+    public static final int KNOCKOUT_BEST_OF = 5;
     public static final int KNOCKOUT_TEAMS_PER_CONFERENCE = 4;
 
     /**

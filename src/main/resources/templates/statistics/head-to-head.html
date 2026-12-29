@@ -29,7 +29,7 @@
 
     <div th:if="${result != null}">
         <h2 class="h5 d-flex flex-wrap align-items-center gap-3"><span th:replace="~{fragments/layout :: teamTag(${result.a()})}"></span><span>vs</span><span th:replace="~{fragments/layout :: teamTag(${result.b()})}"></span></h2>
-        <table class="table table-sm align-middle" style="max-width: 640px">
+        <div class="bb-scroll"><table class="table table-sm align-middle" style="max-width: 640px">
             <thead>
             <tr><th>Competition</th><th>Games</th>
                 <th th:text="${result.a().name} + ' W'">A W</th>
@@ -62,7 +62,7 @@
                 <td th:text="${result.cup().diff()}">0</td>
             </tr>
             </tbody>
-        </table>
+        </table></div>
     </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- One series (Playoffs) or one game (Cup) as a bracket card. c: BracketView.Card -->
+<!-- One series (Playoffs best of 3, Cup best of 5) or one game (Region, Play-In, third place) as a bracket card. c: BracketView.Card -->
 <div th:fragment="card(c)" class="bb-card" th:classappend="${c.status == 'TBD'} ? 'is-tbd'"
      th:data-preview-url="${c.previewGameId() != null} ? @{/seasons/{sid}/series-games/{gid}/preview(sid=${c.seasonId()}, gid=${c.previewGameId()})}">
     <div class="bb-card-label" th:text="${c.label()}">Round</div>

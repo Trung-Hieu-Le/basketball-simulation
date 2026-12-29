@@ -134,7 +134,11 @@
                th:href="@{/seasons/{id}(id=${season.id}, round=${round - 1})}">Previous</a>
             <a class="btn btn-sm btn-outline-secondary" th:classappend="${round ge lastRound} ? 'disabled'"
                th:href="@{/seasons/{id}(id=${season.id}, round=${round + 1})}">Next</a>
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-bs-toggle="collapse" data-bs-target="#roundSection" data-collapse-store="round-games"
+                    aria-expanded="true" data-label-show="Show games" data-label-hide="Hide games">Hide games</button>
         </div>
+        <div id="roundSection" class="collapse show">
+        <div class="bb-scroll mb-4">
         <table class="table table-sm align-middle">
             <thead><tr><th class="text-end">Home</th><th class="text-center">Score</th><th>Away</th><th></th></tr></thead>
             <tbody>
@@ -153,6 +157,8 @@
             </tr>
             </tbody>
         </table>
+        </div>
+        </div>
 
         <section id="game-detail" th:if="${detailGameId != null}">
             <th:block th:if="${detail != null}"><div th:replace="~{fragments/match-detail :: detail(${detail})}"></div></th:block>

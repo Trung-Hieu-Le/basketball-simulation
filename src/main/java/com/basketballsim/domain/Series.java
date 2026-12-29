@@ -14,7 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * A Play-In game (best of 1) or a playoff series (best of 7). Team slots A and B stay empty until the series
+ * A Play-In game (best of 1) or a playoff series (best of 3 in a League season, best of 5 in the Cup knockout). Team slots A and B stay empty until the series
  * that feeds them is finished. Associations are EAGER on purpose: a season has only a few dozen series.
  */
 @Entity
@@ -184,12 +184,15 @@ public class Series {
 
     /**
      * Does the home-court (better) team host game {@code gameNo}? Best of 7 uses the NBA 2-2-1-1-1 pattern
-     * (games 1, 2, 5, 7 at the better team); any other length alternates starting at the better team
+     * (games 1, 2, 5, 7 at the better team), best of 5 uses 2-2-1 (games 1, 2, 5); any other length alternates starting at the better team
      * (so a best-of-1 game is played at the better team).
      */
     public static boolean hostsGame(int bestOf, int gameNo) {
         if (bestOf == 7) {
             return gameNo == 1 || gameNo == 2 || gameNo == 5 || gameNo == 7;
+        }
+        if (bestOf == 5) {
+            return gameNo == 1 || gameNo == 2 || gameNo == 5; // 2-2-1
         }
         return gameNo % 2 == 1;
     }

@@ -41,7 +41,7 @@
     <div class="row">
         <div class="col-lg-6" th:if="${overview.type() != null ? overview.type().name() == 'LEAGUE' : true}">
             <h2 class="h5 mt-4">Most decorated · League</h2>
-            <table class="table table-sm align-middle">
+            <div class="bb-scroll"><table class="table table-sm align-middle">
                 <thead><tr><th>#</th><th>Team</th><th>🥇</th><th>🥈</th><th>🥉</th><th>4th</th></tr></thead>
                 <tbody>
                 <tr th:each="r, it : ${overview.leagueBoard()}">
@@ -52,11 +52,11 @@
                 </tr>
                 <tr th:if="${#lists.isEmpty(overview.leagueBoard())}"><td colspan="6" class="text-muted">Nobody yet.</td></tr>
                 </tbody>
-            </table>
+            </table></div>
         </div>
         <div class="col-lg-6" th:if="${overview.type() != null ? (overview.type().name() == 'CUP' or overview.type().name() == 'REGION') : true}">
             <h2 class="h5 mt-4">Most decorated · <span th:text="${overview.type() != null and overview.type().name() == 'REGION' ? 'Region' : 'Cup'}">Cup</span></h2>
-            <table class="table table-sm align-middle">
+            <div class="bb-scroll"><table class="table table-sm align-middle">
                 <thead><tr><th>#</th><th>Team</th><th>🥇</th><th>🥈</th><th>🥉</th><th>4th</th></tr></thead>
                 <tbody>
                 <tr th:each="r, it : ${overview.cupBoard()}">
@@ -67,7 +67,7 @@
                 </tr>
                 <tr th:if="${#lists.isEmpty(overview.cupBoard())}"><td colspan="6" class="text-muted">Nobody yet.</td></tr>
                 </tbody>
-            </table>
+            </table></div>
         </div>
     </div>
 
@@ -112,7 +112,7 @@
         <div class="row">
             <div class="col-lg-6">
                 <h3 class="h6">Final standings by season (Top 4)</h3>
-                <table class="table table-sm align-middle">
+                <div class="bb-scroll"><table class="table table-sm align-middle">
                     <thead><tr><th>Season</th><th>🥇 1st</th><th>🥈 2nd</th><th>🥉 3rd</th><th>4th</th></tr></thead>
                     <tbody>
                     <tr th:each="c : ${regionOverview.champions()}">
@@ -124,11 +124,11 @@
                     </tr>
                     <tr th:if="${#lists.isEmpty(regionOverview.champions())}"><td colspan="5" class="text-muted">No finished region season yet.</td></tr>
                     </tbody>
-                </table>
+                </table></div>
             </div>
             <div class="col-lg-6">
                 <h3 class="h6">Most decorated · Region</h3>
-                <table class="table table-sm align-middle">
+                <div class="bb-scroll"><table class="table table-sm align-middle">
                     <thead><tr><th>#</th><th>Team</th><th>🥇</th><th>🥈</th><th>🥉</th><th>4th</th></tr></thead>
                     <tbody>
                     <tr th:each="r, it : ${regionOverview.cupBoard()}">
@@ -139,7 +139,7 @@
                     </tr>
                     <tr th:if="${#lists.isEmpty(regionOverview.cupBoard())}"><td colspan="6" class="text-muted">Nobody yet.</td></tr>
                     </tbody>
-                </table>
+                </table></div>
             </div>
         </div>
         <h3 class="h6">All-time Region team table</h3>

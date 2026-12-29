@@ -15,9 +15,9 @@
     <link rel="stylesheet" th:href="@{/css/basketball.css}">
 </head>
 <body>
-<div th:fragment="nav">
+<div th:fragment="nav" class="pp-header-sticky">
     <div class="pp-ribbon" aria-hidden="true"></div>
-    <nav class="navbar navbar-expand-lg pp-nav sticky-top" aria-label="Main navigation">
+    <nav class="navbar navbar-expand-lg pp-nav" aria-label="Main navigation" th:attr="data-nav-path=${currentPath}">
         <div class="container-fluid">
             <a class="pp-brand" th:href="@{/}"><span class="pp-brand-mark" aria-hidden="true">🏀</span>Basketball Sim</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -27,21 +27,21 @@
                 <ul class="navbar-nav ms-lg-auto">
                     <li class="nav-item"><a class="nav-link" th:classappend="${currentPath == '/'} ? 'active'" th:href="@{/}">Home</a></li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" th:classappend="${#strings.startsWith(currentPath, '/seasons')} ? 'active'" href="#" data-bs-toggle="dropdown">League</a>
+                        <a class="nav-link dropdown-toggle" data-nav-section="league" href="#" data-bs-toggle="dropdown">League</a>
                         <ul class="dropdown-menu">
                             <li><a class="dropdown-item" th:href="@{/seasons(type='LEAGUE')}">Seasons</a></li>
                             <li><a class="dropdown-item" th:href="@{/statistics(type='LEAGUE')}">All-time Statistics</a></li>
                         </ul>
                     </li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Cup</a>
+                        <a class="nav-link dropdown-toggle" data-nav-section="cup" href="#" data-bs-toggle="dropdown">Cup</a>
                         <ul class="dropdown-menu">
                             <li><a class="dropdown-item" th:href="@{/seasons(type='CUP')}">Seasons</a></li>
                             <li><a class="dropdown-item" th:href="@{/statistics(type='CUP')}">All-time Statistics</a></li>
                         </ul>
                     </li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Region</a>
+                        <a class="nav-link dropdown-toggle" data-nav-section="region" href="#" data-bs-toggle="dropdown">Region</a>
                         <ul class="dropdown-menu">
                             <li><a class="dropdown-item" th:href="@{/seasons(type='REGION')}">Seasons</a></li>
                             <li><a class="dropdown-item" th:href="@{/statistics(type='REGION')}">All-time Statistics</a></li>
@@ -142,6 +142,7 @@
     <script th:src="@{/js/table-sort.js}"></script>
     <script th:src="@{/js/collapse-label.js}"></script>
     <script th:src="@{/js/tab-remember.js}"></script>
+    <script th:src="@{/js/nav-active.js}"></script>
 </footer>
 </body>
 </html>

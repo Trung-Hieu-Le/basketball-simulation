@@ -35,7 +35,9 @@
     </div>
     <div class="bb-meta">
         <span th:if="${r.overtimes > 0}" th:text="${r.overtimes} + ' overtime(s) · '"></span>
-        Referee: <span th:text="${d.referee() != null} ? ${d.referee().name} : 'none (neutral)'">Referee</span>
+        Referee:
+        <th:block th:if="${d.referee() != null}"><span th:replace="~{fragments/layout :: badge(${d.referee().name}, ${d.referee().color1}, ${d.referee().color2}, ${d.referee().color3}, ${d.referee().shirtType})}"></span></th:block>
+        <span th:if="${d.referee() == null}">none (neutral)</span>
         · Meta: <span th:text="${d.meta().displayName}">Balanced</span>
         <span th:if="${d.rivalryIntensity() > 0}">· Rivalry, intensity <span th:text="${d.rivalryIntensity()}">5</span>/10</span>
         · Seed: <code class="pp-mono" th:text="${r.seed}">0</code>

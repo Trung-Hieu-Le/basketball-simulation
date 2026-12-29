@@ -59,27 +59,27 @@
 
     <div class="row">
         <div class="col-lg-6"><h2 class="h5 mt-3">Best offense (points per game)</h2>
-        <table class="table table-sm align-middle"><thead><tr><th>#</th><th>Team</th><th class="text-end">PPG</th></tr></thead><tbody>
+        <div class="bb-scroll"><table class="table table-sm align-middle"><thead><tr><th>#</th><th>Team</th><th class="text-end">PPG</th></tr></thead><tbody>
         <tr th:each="r, it : ${stats.bestOffense}"><td th:text="${it.count}">1</td><td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(r.team().id())})}"></span></td>
             <td class="text-end" th:text="${#numbers.formatDecimal(r.pointsFor() / (r.games() * 1.0), 1, 1, 'POINT')}">0</td></tr>
-        <tr th:if="${#lists.isEmpty(stats.bestOffense)}"><td colspan="3" class="text-muted">No games played yet.</td></tr></tbody></table></div>
+        <tr th:if="${#lists.isEmpty(stats.bestOffense)}"><td colspan="3" class="text-muted">No games played yet.</td></tr></tbody></table></div></div>
         <div class="col-lg-6"><h2 class="h5 mt-3">Best defense (points allowed per game)</h2>
-        <table class="table table-sm align-middle"><thead><tr><th>#</th><th>Team</th><th class="text-end">OPPG</th></tr></thead><tbody>
+        <div class="bb-scroll"><table class="table table-sm align-middle"><thead><tr><th>#</th><th>Team</th><th class="text-end">OPPG</th></tr></thead><tbody>
         <tr th:each="r, it : ${stats.bestDefense}"><td th:text="${it.count}">1</td><td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(r.team().id())})}"></span></td>
             <td class="text-end" th:text="${#numbers.formatDecimal(r.pointsAgainst() / (r.games() * 1.0), 1, 1, 'POINT')}">0</td></tr>
-        <tr th:if="${#lists.isEmpty(stats.bestDefense)}"><td colspan="3" class="text-muted">No games played yet.</td></tr></tbody></table></div>
+        <tr th:if="${#lists.isEmpty(stats.bestDefense)}"><td colspan="3" class="text-muted">No games played yet.</td></tr></tbody></table></div></div>
         <div class="col-lg-6"><h2 class="h5 mt-3">Biggest wins</h2>
-        <table class="table table-sm align-middle"><thead><tr><th>Home</th><th class="text-center">Score</th><th>Away</th><th class="text-end">Margin</th></tr></thead><tbody>
+        <div class="bb-scroll"><table class="table table-sm align-middle"><thead><tr><th>Home</th><th class="text-center">Score</th><th>Away</th><th class="text-end">Margin</th></tr></thead><tbody>
         <tr th:each="g : ${stats.biggestWins}"><td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(g.homeId())})}"></span></td>
             <td class="text-center" th:text="${g.homeScore()} + ' – ' + ${g.awayScore()}">0 – 0</td>
             <td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(g.awayId())})}"></span></td><td class="text-end" th:text="${g.homeScore() gt g.awayScore() ? g.homeScore() - g.awayScore() : g.awayScore() - g.homeScore()}">0</td></tr>
-        <tr th:if="${#lists.isEmpty(stats.biggestWins)}"><td colspan="4" class="text-muted">No games played yet.</td></tr></tbody></table></div>
+        <tr th:if="${#lists.isEmpty(stats.biggestWins)}"><td colspan="4" class="text-muted">No games played yet.</td></tr></tbody></table></div></div>
         <div class="col-lg-6"><h2 class="h5 mt-3">Highest scoring games</h2>
-        <table class="table table-sm align-middle"><thead><tr><th>Home</th><th class="text-center">Score</th><th>Away</th><th class="text-end">Total</th></tr></thead><tbody>
+        <div class="bb-scroll"><table class="table table-sm align-middle"><thead><tr><th>Home</th><th class="text-center">Score</th><th>Away</th><th class="text-end">Total</th></tr></thead><tbody>
         <tr th:each="g : ${stats.highestScoring}"><td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(g.homeId())})}"></span></td>
             <td class="text-center" th:text="${g.homeScore()} + ' – ' + ${g.awayScore()}">0 – 0</td>
             <td><span th:replace="~{fragments/layout :: teamTag(${teamById.get(g.awayId())})}"></span></td><td class="text-end" th:text="${g.homeScore() + g.awayScore()}">0</td></tr>
-        <tr th:if="${#lists.isEmpty(stats.highestScoring)}"><td colspan="4" class="text-muted">No games played yet.</td></tr></tbody></table></div>
+        <tr th:if="${#lists.isEmpty(stats.highestScoring)}"><td colspan="4" class="text-muted">No games played yet.</td></tr></tbody></table></div></div>
     </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>

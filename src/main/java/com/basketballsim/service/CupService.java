@@ -35,8 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * NBA Cup (see {@link CupPlanner}). Independent of the regular season and the postseason: its games never count in
- * the regular-season standings. Group stage = each division plays a single round-robin; knockout = 8 single games
- * (the {@code series} table with phase CUP and best of 1). Same locking rules as the other services.
+ * the regular-season standings. Group stage = each division plays a single round-robin; knockout = 8 best-of-5 series plus a single third-place game
+ * (the {@code series} table with phase CUP, best of 5). Same locking rules as the other services.
  */
 @Service
 public class CupService {

@@ -4,7 +4,7 @@
 <body>
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <div th:replace="~{fragments/layout :: flash}"></div>
-<main th:attr="data-competition=${type.slug}" class="pp-main my-4 px-3 px-lg-4" style="max-width: 1100px">
+<main th:attr="data-competition=${type.slug}" class="container-fluid pp-main my-4 px-3 px-lg-4">
     <h1 class="h3 mb-3">New <span th:text="${type.label.toLowerCase()}">league</span> season</h1>
     <p class="text-muted" th:if="${type.name() == 'REGION'}">
         A region season has no conferences: pick at least 4 teams (no upper limit); the number of teams is simply how many you pick.
@@ -20,6 +20,9 @@
     </p>
     <form method="post" th:action="@{/seasons}">
         <input type="hidden" name="type" th:value="${type.name()}">
+        <div class="row g-4">
+        <!-- left: season settings; right: the team picker -->
+        <div class="col-lg-3">
         <div class="mb-3" th:if="${type.name() == 'REGION'}">
             <label class="form-label" for="regionSelect">Region</label>
             <select class="form-select" id="regionSelect">
@@ -50,6 +53,12 @@
                 <li th:each="m : ${metas}"><strong th:text="${m.displayName}">Balanced</strong>: <span th:text="${m.description}">...</span></li>
             </ul>
         </div>
+        <div class="d-flex gap-2 align-items-center mt-3">
+            <button class="btn btn-primary" type="submit" th:disabled="${type.name() != 'REGION' and #lists.isEmpty(teamCounts)}">Create season</button>
+            <a class="btn btn-link" th:href="@{/seasons(type=${type.name()})}">Cancel</a>
+        </div>
+        </div>
+        <div class="col-lg-9">
         <div class="mb-3" id="picker" th:data-teams="${#lists.size(allTeams)}" th:data-min="${regionMin}">
             <label class="form-label">Teams <span class="text-muted fw-normal" th:text="${type.name() == 'REGION' ? '(pick at least 4)' : '(optional: leave empty to take the highest-ELO teams for the number above)'}"></span></label>
             <div class="pp-dock mb-2">
@@ -81,8 +90,8 @@
                 </label>
             </div>
         </div>
-        <button class="btn btn-primary" type="submit" th:disabled="${type.name() != 'REGION' and #lists.isEmpty(teamCounts)}">Create season</button>
-        <a class="btn btn-link" th:href="@{/seasons(type=${type.name()})}">Cancel</a>
+        </div>
+        </div>
     </form>
 </main>
 <script>

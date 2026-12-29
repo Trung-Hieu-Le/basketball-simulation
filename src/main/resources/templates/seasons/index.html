@@ -18,7 +18,7 @@
     </div>
     <p class="text-muted small" th:if="${type.name() == 'LEAGUE'}">A league season = regular season (single round robin inside each conference) + Play-In + Playoffs.</p>
     <p class="text-muted small" th:if="${type.name() == 'REGION'}">A region season = hand-picked teams, optional Play-In, then a double-elimination bracket (Winner bracket + Lower bracket).</p>
-    <p class="text-muted small" th:if="${type.name() == 'CUP'}">A cup season = group stage per division + single-game knockout.</p>
+    <p class="text-muted small" th:if="${type.name() == 'CUP'}">A cup season = group stage per division + best-of-5 knockout.</p>
     <table class="table align-middle">
         <thead><tr><th>#</th><th>Name</th><th>Teams</th><th>Meta</th><th>Status</th><th>Champion</th><th>Created</th><th></th></tr></thead>
         <tbody>

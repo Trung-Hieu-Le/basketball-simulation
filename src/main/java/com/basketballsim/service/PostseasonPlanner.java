@@ -25,7 +25,7 @@ public final class PostseasonPlanner {
     public static final int PLAY_IN_FIRST_SEED = 7;
     public static final int PLAY_IN_TEAMS = 4;
     public static final int PLAY_IN_BEST_OF = 1;
-    public static final int PLAYOFF_BEST_OF = 7;
+    public static final int PLAYOFF_BEST_OF = 3;
     /** The third-place match is always one game, whatever the length of the other series. */
     public static final int THIRD_PLACE_BEST_OF = 1;
 

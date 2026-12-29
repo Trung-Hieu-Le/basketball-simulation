@@ -30,6 +30,20 @@ class SeriesTest {
     }
 
     @Test
+    void bestOfFiveUsesTwoTwoOneAndBestOfThreeAlternates() {
+        boolean[] five = {true, true, false, false, true};
+        for (int game = 1; game <= 5; game++) {
+            assertEquals(five[game - 1], Series.hostsGame(5, game), "BO5 game " + game);
+        }
+        boolean[] three = {true, false, true};
+        for (int game = 1; game <= 3; game++) {
+            assertEquals(three[game - 1], Series.hostsGame(3, game), "BO3 game " + game);
+        }
+        assertEquals(3, bestOf(5).winsNeeded());
+        assertEquals(2, bestOf(3).winsNeeded());
+    }
+
+    @Test
     void bestOfSevenUsesTheTwoTwoOneOneOnePattern() {
         boolean[] expected = {true, true, false, false, true, false, true};
         for (int game = 1; game <= 7; game++) {

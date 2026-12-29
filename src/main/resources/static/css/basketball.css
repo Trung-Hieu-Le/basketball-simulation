@@ -192,3 +192,7 @@ th.is-sortable[aria-sort="descending"]::after { content: "\25BC"; opacity: 1; }
 .bb-scroll { max-height: 26rem; overflow-y: auto; border: 1px solid var(--pp-outline-variant); border-radius: .5rem; }
 .bb-scroll > table { margin-bottom: 0; }
 .bb-scroll thead th { position: sticky; top: 0; z-index: 2; background: var(--pp-surface-lowest, #fff); box-shadow: 0 1px 0 var(--pp-outline-variant); }
+
+/* The whole header (ribbon + navbar) sticks: a sticky child would only stick inside its own wrapper */
+.pp-header-sticky { position: sticky; top: 0; z-index: 1030; }
+html { scroll-padding-top: 5.5rem; }

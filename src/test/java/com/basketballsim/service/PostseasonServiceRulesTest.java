@@ -101,6 +101,21 @@ class PostseasonServiceRulesTest {
     }
 
     @Test
+    void configuredSeriesLengthsReachTheBracket() {
+        List<Series> playoffs = PostseasonService.buildBracket(season(), SeriesPhase.PLAYOFFS, PostseasonPlanner.PLAYOFF_BEST_OF, 4, seeds(4));
+        List<Series> cup = PostseasonService.buildBracket(season(), SeriesPhase.CUP, CupPlanner.KNOCKOUT_BEST_OF, 4, seeds(4));
+
+        assertEquals(3, PostseasonPlanner.PLAYOFF_BEST_OF);
+        assertEquals(5, CupPlanner.KNOCKOUT_BEST_OF);
+        for (Series s : playoffs) {
+            assertEquals(s.getStage() == SeriesStage.THIRD ? PostseasonPlanner.THIRD_PLACE_BEST_OF : PostseasonPlanner.PLAYOFF_BEST_OF, s.getBestOf());
+        }
+        for (Series s : cup) {
+            assertEquals(s.getStage() == SeriesStage.THIRD ? PostseasonPlanner.THIRD_PLACE_BEST_OF : CupPlanner.KNOCKOUT_BEST_OF, s.getBestOf());
+        }
+    }
+
+    @Test
     void bracketOf8TeamsPerConferenceHasThreeConferenceRounds() {
         List<Series> all = PostseasonService.buildBracket(season(), SeriesPhase.PLAYOFFS, 7, 8, seeds(8));
 
